@@ -176,6 +176,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#d9a650}
 #lbJogar:disabled{filter:grayscale(.6) brightness(.8);cursor:default;font-size:clamp(14px,3vh,22px)}
 
 #moedas{position:absolute;left:22px;bottom:100px;font:700 16px var(--uf);color:#ffd76a;text-shadow:0 1px 4px #000;display:flex;align-items:center;gap:6px}
+#hudLoja{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:7px;padding:7px 12px;background:rgba(16,12,9,.72);border:1px solid rgba(255,215,106,.55);border-radius:6px;color:#ffd76a;font:700 14px var(--uf);cursor:pointer;pointer-events:auto;z-index:5}
+#hudLoja small{opacity:.6;font-size:11px;border:1px solid rgba(255,215,106,.4);border-radius:3px;padding:0 4px}
+#hudLoja i{width:16px;height:12px;background:linear-gradient(#cfd3d6,#7d858a);clip-path:polygon(0 0,100% 0,85% 45%,65% 45%,65% 100%,35% 100%,35% 45%,15% 45%);display:inline-block}
+#hudLoja:active{transform:scale(.96)}
 #moedas i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#e2a12a 60%,#8a5a10);box-shadow:0 0 6px #e2a12a}
 #loja{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}
 #loja.on{display:flex}
@@ -1248,7 +1252,7 @@ function buildWorld() {
       W.obst = W.obst.filter(o => { if (!o.r) return true; for (const T of TR) { const p = pertoT(T, o.x, o.z); if (p.d < TRILHA_L / 2 + o.r - .2) return false; } return true; }); }
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'Lanterna' && Math.hypot(R[3], R[11] + 12) > 30) W.lights.push({ p: [R[3], R[7] + .3, R[11]], c: V.sc(C(0xffb070), 2.6), r: 11 }); // lanternas das trilhas iluminam o caminho
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'CristalG') W.lights.push({ p: [R[3], R[7] + .6, R[11]], c: V.sc(C(0x40ff90), 2.4), r: 9 });
-    const ROCHA = /^(Pedra|Rocha|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
+    const ROCHA = /^(Pedra|Rocha|RochaBoca|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
     const bm = blenderMap(MAPA, b => b === 'Boneco' || b === 'Palha' || ROCHA.test(b)); if (bm.ground) { W.ground = bm.ground[0]; W.grounds = bm.ground.slice(1); } W.blender = mkMesh(bm.mesh);
     const bmR = blenderMap(MAPA, b => !ROCHA.test(b)); W.blenderR = mkMesh(bmR.mesh); }
   W.mesh = mkMesh(g); W.vc = g.p.length / 3;
@@ -2866,9 +2870,15 @@ function lojaUI() {
     b.innerHTML = '<b>' + it.nome + '</b><span>' + it.txt + '</span><em>' + (tem ? 'Comprado' : trav ? 'Bloqueado' : it.preco + ' moedas') + '</em>';
     b.onclick = e => { e.stopPropagation(); comprar(it); }; box.appendChild(b); }
 }
-function abrirLoja(volta) { lojaUI(); $('loja').classList.add('on'); $('loja').dataset.volta = volta || ''; }
+function abrirLoja(volta) { if (volta === 'jogo') { if (S.mode !== 'play') return; S.mode = 'pause'; if (typeof unlockPtr === 'function') unlockPtr(); }
+  lojaUI(); $('loja').classList.add('on'); $('loja').dataset.volta = volta || ''; }
+function fecharLoja() { $('loja').classList.remove('on'); if ($('loja').dataset.volta === 'jogo' && S.mode === 'pause') { S.mode = 'play'; } $('loja').dataset.volta = ''; }
+// botão do ferreiro durante a partida (e tecla B)
+function botaoLojaHUD() { if ($('hudLoja')) return; const b = document.createElement('button'); b.id = 'hudLoja'; b.innerHTML = '<i></i>Ferreiro <small>B</small>'; b.onclick = e => { e.stopPropagation(); abrirLoja('jogo'); };
+  b.onmousedown = e => e.stopPropagation(); b.ontouchstart = e => e.stopPropagation(); $('hud').appendChild(b); }
+addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat) { if ($('loja').classList.contains('on')) fecharLoja(); else if (S.mode === 'play') abrirLoja('jogo'); } });
 function lojaInit() {
-  $('ljFechar').onclick = () => $('loja').classList.remove('on');
+  $('ljFechar').onclick = fecharLoja; botaoLojaHUD();
   const bl = document.createElement('button'); bl.id = 'lbLoja'; bl.textContent = 'Ferreiro'; bl.onclick = () => abrirLoja('lobby'); $('lbMini').insertBefore(bl, $('lbMini').firstChild);
   const bp = document.createElement('button'); bp.id = 'bLoja'; bp.textContent = 'Ferreiro (loja)'; bp.onclick = () => abrirLoja('pause'); const pb = $('bTree'); pb.parentNode.insertBefore(bp, pb.nextSibling);
   const dl = document.createElement('button'); dl.id = 'lbDif'; dl.onclick = trocarDif; $('lbMini').insertBefore(dl, bl.nextSibling);

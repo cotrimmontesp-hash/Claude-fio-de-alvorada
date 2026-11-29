@@ -244,7 +244,7 @@ function buildWorld() {
       W.obst = W.obst.filter(o => { if (!o.r) return true; for (const T of TR) { const p = pertoT(T, o.x, o.z); if (p.d < TRILHA_L / 2 + o.r - .2) return false; } return true; }); }
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'Lanterna' && Math.hypot(R[3], R[11] + 12) > 30) W.lights.push({ p: [R[3], R[7] + .3, R[11]], c: V.sc(C(0xffb070), 2.6), r: 11 }); // lanternas das trilhas iluminam o caminho
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'CristalG') W.lights.push({ p: [R[3], R[7] + .6, R[11]], c: V.sc(C(0x40ff90), 2.4), r: 9 });
-    const ROCHA = /^(Pedra|Rocha|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
+    const ROCHA = /^(Pedra|Rocha|RochaBoca|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
     const bm = blenderMap(MAPA, b => b === 'Boneco' || b === 'Palha' || ROCHA.test(b)); if (bm.ground) { W.ground = bm.ground[0]; W.grounds = bm.ground.slice(1); } W.blender = mkMesh(bm.mesh);
     const bmR = blenderMap(MAPA, b => !ROCHA.test(b)); W.blenderR = mkMesh(bmR.mesh); }
   W.mesh = mkMesh(g); W.vc = g.p.length / 3;

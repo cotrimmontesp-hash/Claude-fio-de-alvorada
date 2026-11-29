@@ -368,6 +368,7 @@ def serra_cristas():
             caixa('PosteLume', sx, sz, h + 1, .16, .16, 2, madeira); caixa('Lanterna', sx, sz, h + 2.1, .28, .28, .3, fogo, bev=0)
 CAV_S = []
 CAV_IDX = []
+BOCAS = []
 CAVERNAS = [('vila', V_CAVE[0] / 113, V_CAVE[1] / 113), ('ravina', .55, .7), ('monte', .50, .63), ('serra1', .40, .58), ('serra2', .35, .6), ('serra3', .38, .62)]
 @etapa
 def cavernas():
@@ -409,6 +410,24 @@ def cavernas():
                 f = bm.faces.new((aneis[j][k], aneis[j + 1][k], aneis[j + 1][k + 1], aneis[j][k + 1])); f.smooth = True
                 for l, (jj, kk) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))): c_ = cores[jj][kk]; l[cl] = (c_[0], c_[1], c_[2], 1)
         me = bpy.data.meshes.new('Caverna'); bm.to_mesh(me); bm.free(); link(bpy.data.objects.new('Caverna', me), mat('rocha_caverna_vc', 0xffffff, .95, vc=True))
+        # entradas e saídas: moldura de pedras grandes, pedra de cima, cristais e lanternas dos lados
+        pedraB, madeiraB, fogoB = mat('rocha_boca', 0x5a4c40, .9), mat('madeira', 0x5a3e28), mat('janela', 0xffb060)
+        for ib, sgn in ((i0, -1), (i1, 1)):
+            x, z, h = T[ib]; xa, za, _ = T[min(ib + 1, len(T) - 1)] if ib < len(T) - 1 else T[ib]; xb, zb, _ = T[max(ib - 1, 0)]
+            a = math.atan2(xa - xb, za - zb); fx, fz = math.sin(a) * sgn, math.cos(a) * sgn; px, pz = math.cos(a), -math.sin(a)
+            cx, cz = x + fx * .8, z + fz * .8
+            for k in range(13):
+                t = math.pi * (-.06 + 1.12 * k / 12); r = 7.3 + random.uniform(0, .9)
+                s = random.uniform(1.4, 2.4) * (1.25 if 3 < k < 9 else 1)
+                rocha('RochaBoca', cx + px * math.cos(t) * r, cz + pz * math.cos(t) * r, h - .45 + max(-.3, math.sin(t) * 4.6), (s, s * .9, s * 1.1), pedraB, k + ib)
+            rocha('RochaBoca', cx, cz, h + 5.4, (4.2, 2.2, 1.8), pedraB, ib + 7)
+            for sg in (-1, 1):
+                bx, bz = cx + px * sg * 4.6 + fx * 1.2, cz + pz * sg * 4.6 + fz * 1.2
+                caixa('PosteLume', bx, bz, h + 1.1, .2, .2, 2.2, madeiraB, bev=0); caixa('Lanterna', bx, bz, h + 2.3, .3, .3, .36, fogoB, bev=0)
+                for q in range(4):
+                    s2 = random.uniform(.5, 1.3); o = cil('CristalG' if q == 0 else 'Cristal', bx + px * sg * random.uniform(.6, 1.4) + random.uniform(-.4, .4), bz + pz * sg * random.uniform(.6, 1.4) + random.uniform(-.4, .4), h + s2 * .9, .28 * s2, 2.3 * s2, verde, 5, 0)
+                    o.rotation_euler = (random.uniform(-.5, .5), random.uniform(-.5, .5), random.uniform(0, 3))
+            BOCAS.append((cx, cz, h, a, px, pz, fx, fz))
         pontas, veio = mat('rocha_ponta', 0x4a4038, .9), brilho('veio_verde', 0x3dff9a, 2.5)
         for i in range(i0, i1):
             x, z, h = T[i]; x2, z2, _ = T[i + 1]; a = math.atan2(x2 - x, z2 - z); px, pz = math.cos(a), -math.sin(a)
@@ -622,6 +641,13 @@ def cenario_natureza():
 CASAS = [(-10.5, 9), (10.5, 8), (-10.5, -3), (10.5, -4.5), (-11, -24), (10.5, -23), (11, -34.5), (-16.5, 3), (17, -14)]
 @etapa
 def cavernas_pedras():
+    for cx, cz, h, a, px, pz, fx, fz in BOCAS:   # cipós pendurados e plantas na boca das cavernas
+        for k in range(7):
+            t = math.pi * (.15 + .7 * k / 6); r = 6.8
+            por('Prop_Vine2', cx + px * math.cos(t) * r - fx * .3, cz + pz * math.cos(t) * r - fz * .3, a + random.uniform(-.3, .3), random.uniform(1.4, 2.2), h - .45 + math.sin(t) * 5.2)
+        for k in range(10):
+            sg = random.choice((-1, 1)); d = random.uniform(3.4, 6.5)
+            por(random.choice(['Fern_1', 'Grass_Wispy_Tall', 'Grass_Common_Tall', 'Plant_1_Big', 'Flower_3_Group']), cx + px * sg * d + fx * random.uniform(0, 3), cz + pz * sg * d + fz * random.uniform(0, 3), s=random.uniform(.8, 1.3), y=h)
     for T, i0, i1 in CAV_IDX:
         for i in range(i0, i1, 2):
             x, z, h, a = lado(T, i, random.choice((-1, 1)) * random.uniform(4.4, 5.8))

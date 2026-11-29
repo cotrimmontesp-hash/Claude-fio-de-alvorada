@@ -65,9 +65,15 @@ function lojaUI() {
     b.innerHTML = '<b>' + it.nome + '</b><span>' + it.txt + '</span><em>' + (tem ? 'Comprado' : trav ? 'Bloqueado' : it.preco + ' moedas') + '</em>';
     b.onclick = e => { e.stopPropagation(); comprar(it); }; box.appendChild(b); }
 }
-function abrirLoja(volta) { lojaUI(); $('loja').classList.add('on'); $('loja').dataset.volta = volta || ''; }
+function abrirLoja(volta) { if (volta === 'jogo') { if (S.mode !== 'play') return; S.mode = 'pause'; if (typeof unlockPtr === 'function') unlockPtr(); }
+  lojaUI(); $('loja').classList.add('on'); $('loja').dataset.volta = volta || ''; }
+function fecharLoja() { $('loja').classList.remove('on'); if ($('loja').dataset.volta === 'jogo' && S.mode === 'pause') { S.mode = 'play'; } $('loja').dataset.volta = ''; }
+// botão do ferreiro durante a partida (e tecla B)
+function botaoLojaHUD() { if ($('hudLoja')) return; const b = document.createElement('button'); b.id = 'hudLoja'; b.innerHTML = '<i></i>Ferreiro <small>B</small>'; b.onclick = e => { e.stopPropagation(); abrirLoja('jogo'); };
+  b.onmousedown = e => e.stopPropagation(); b.ontouchstart = e => e.stopPropagation(); $('hud').appendChild(b); }
+addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat) { if ($('loja').classList.contains('on')) fecharLoja(); else if (S.mode === 'play') abrirLoja('jogo'); } });
 function lojaInit() {
-  $('ljFechar').onclick = () => $('loja').classList.remove('on');
+  $('ljFechar').onclick = fecharLoja; botaoLojaHUD();
   const bl = document.createElement('button'); bl.id = 'lbLoja'; bl.textContent = 'Ferreiro'; bl.onclick = () => abrirLoja('lobby'); $('lbMini').insertBefore(bl, $('lbMini').firstChild);
   const bp = document.createElement('button'); bp.id = 'bLoja'; bp.textContent = 'Ferreiro (loja)'; bp.onclick = () => abrirLoja('pause'); const pb = $('bTree'); pb.parentNode.insertBefore(bp, pb.nextSibling);
   const dl = document.createElement('button'); dl.id = 'lbDif'; dl.onclick = trocarDif; $('lbMini').insertBefore(dl, bl.nextSibling);

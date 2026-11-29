@@ -176,6 +176,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#d9a650}
 #lbJogar:disabled{filter:grayscale(.6) brightness(.8);cursor:default;font-size:clamp(14px,3vh,22px)}
 
 #moedas{position:absolute;left:22px;bottom:100px;font:700 16px var(--uf);color:#ffd76a;text-shadow:0 1px 4px #000;display:flex;align-items:center;gap:6px}
+#hudLoja{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:7px;padding:7px 12px;background:rgba(16,12,9,.72);border:1px solid rgba(255,215,106,.55);border-radius:6px;color:#ffd76a;font:700 14px var(--uf);cursor:pointer;pointer-events:auto;z-index:5}
+#hudLoja small{opacity:.6;font-size:11px;border:1px solid rgba(255,215,106,.4);border-radius:3px;padding:0 4px}
+#hudLoja i{width:16px;height:12px;background:linear-gradient(#cfd3d6,#7d858a);clip-path:polygon(0 0,100% 0,85% 45%,65% 45%,65% 100%,35% 100%,35% 45%,15% 45%);display:inline-block}
+#hudLoja:active{transform:scale(.96)}
 #moedas i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#e2a12a 60%,#8a5a10);box-shadow:0 0 6px #e2a12a}
 #loja{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}
 #loja.on{display:flex}
