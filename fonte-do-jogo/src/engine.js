@@ -175,6 +175,10 @@ vec3 det=mix(mix(tg/max(mg,vec3(.002)),td/max(md,vec3(.002)),dt),tr/max(mr,vec3(
 alb*=mix(vec3(1.),clamp(det,0.,3.),.85);alb=mix(alb,tr*.75,rk*.55);
 float fr=1.-exp(-length(uCam-vW)*.012);alb=mix(alb,uCol*vC.rgb,fr*.6);}
 else{float g=vn(vW.xz*1.7)*.6+vn(vW.xz*6.)*.4;alb*=mix(1.,.72+.56*g,uGrain);}}
+else if(uGrain<0.){vec3 Nn=normalize(vN);vec3 wb=pow(abs(Nn),vec3(4.));wb/=wb.x+wb.y+wb.z;
+vec3 tr=pow(texture(uTR,vW.zy*.32).rgb*wb.x+texture(uTR,vW.xz*.32).rgb*wb.y+texture(uTR,vW.xy*.32).rgb*wb.z,vec3(2.2)),mr=pow(textureLod(uTR,vec2(.5),12.).rgb,vec3(2.2));
+vec3 dr=clamp(tr/max(mr,vec3(.002)),0.,3.);alb=mix(alb*dr,tr*1.1,.35);
+float musgo=smoothstep(.55,.9,Nn.y)*(vn(vW.xz*.9)*.6+.4);vec3 tg=pow(texture(uTG,vW.xz*.4).rgb,vec3(2.2));alb=mix(alb,tg*vec3(.55,.75,.35)*1.6,musgo*.55);}
 float d=max(dot(N,uSun),0.);float s=shd();vec3 H=normalize(uSun+V);float sp=pow(max(dot(N,H),0.),48.)*uSpec;
 vec3 amb=mix(uSkyB,uSkyA,N.y*.5+.5)*.55;
 vec3 c=alb*(amb+uSunC*d*s)+uSunC*sp*s;
@@ -229,7 +233,7 @@ gl.bindVertexArray(null);
 const R = {
   items: [], lights: [], view: M.I(), proj: M.I(), vp: M.I(), cam: [0, 5, 10], camR: [1, 0, 0], camU: [0, 1, 0],
   env: { sun: V.norm([.5, .55, .35]), sunC: [2.35, 2.25, 2.0], skyA: lin(0x2b7896), skyB: lin(0xa6e4da), fog: lin(0x6aa3a0), fogD: .011, rift: 1, riftN: V.norm([.25, .35, 1]), night: .35 },
-  draw(mesh, m, col = [1, 1, 1], o = {}) { this.items.push({ mesh, m, col, em: o.em || [0, 0, 0], spec: o.spec ?? .35, grain: o.grain || 0, rim: o.rim ?? .15, flash: o.flash || 0, sh: o.sh !== false }); },
+  draw(mesh, m, col = [1, 1, 1], o = {}) { this.items.push({ mesh, m, col, terr: o.terr || 0, em: o.em || [0, 0, 0], spec: o.spec ?? .35, grain: o.grain || 0, rim: o.rim ?? .15, flash: o.flash || 0, sh: o.sh !== false }); },
   light(p, c, r) { this.lights.push({ p, c, r }); },
   quad(a, b, c, d, col, al, add = 1, hard = 0, uvs) {
     if (fxN >= FXMAX) return; const o = fxN * 44, U = uvs || [[-1, -1], [1, -1], [1, 1], [-1, 1]]; let k = o;
@@ -286,7 +290,7 @@ const R = {
     const u = PMain.u; gl.useProgram(PMain.p); common(u);
     for (const it of ST) {
       gl.uniformMatrix4fv(u.uM, false, it.m); gl.uniformMatrix3fv(u.uN, false, M.nrm(it.m)); gl.uniform3fv(u.uCol, it.col); gl.uniform3fv(u.uEm, it.em);
-      gl.uniform1f(u.uSpec, it.spec); gl.uniform1f(u.uGrain, it.grain); gl.uniform1f(u.uRim, it.rim); gl.uniform1f(u.uFlash, it.flash); gl.uniform1f(u.uTerr, it.grain > 0 && TERR.ok >= 3 ? 1 : 0);
+      gl.uniform1f(u.uSpec, it.spec); gl.uniform1f(u.uGrain, it.grain); gl.uniform1f(u.uRim, it.rim); gl.uniform1f(u.uFlash, it.flash); gl.uniform1f(u.uTerr, it.terr && TERR.ok >= 3 ? 1 : 0);
       gl.bindVertexArray(it.mesh.vao); if (!it.mesh.vc) gl.vertexAttrib4f(2, 1, 1, 1, 0); gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_INT, 0);
     }
     if (SK.length) drawSkinned(SK, false, L, common);

@@ -498,7 +498,7 @@ def ruinas():  # ruínas antigas pela trilha até a clareira do chefe
             cil('Coluna', x, z, h + alt / 2, .55, alt, pedra if alt > 3 else musgo, 12)
             cil('BaseColuna', x, z, h + .2, .8, .4, pedra, 8); sol(x, z, .8)
             if alt > 3: caixa('Capitel', x, z, h + alt + .15, 1.4, 1.4, .3, pedra, a, bev=.05)
-            else: rocha('Destroco', x + random.uniform(-1.5, 1.5), z + random.uniform(-1.5, 1.5), h + .2, (.8, .6, .4), musgo, i)
+            else: dx_, dz_ = random.uniform(-1.5, 1.5), random.uniform(-1.5, 1.5); rocha('Destroco', x + dx_, z + dz_, h + .2, (.8, .6, .4), musgo, i); sol(x + dx_, z + dz_, .7)
     for f in (.3, .62):  # portais de ruína por cima do caminho
         i = int(len(T) * f); xa, za, h, a = lado(T, i, LARG / 2 + 1.1); xb, zb, _, _ = lado(T, i, -(LARG / 2 + 1.1))
         for x, z in ((xa, za), (xb, zb)): cil('ColunaPortal', x, z, h + 3.5, .65, 7, pedra, 12); sol(x, z, .8)
@@ -554,6 +554,10 @@ CEN = None
 def por(nome, x, z, yaw=None, s=1.0, y=None, sol_r=None):
     global CEN
     if nome not in INFO: return
+    if nome.startswith('Rock_'):   # pedra grande: colisão do tamanho dela e nunca dentro do caminho
+        rv = INFO[nome]['r'] * s
+        if dist_walk(x, z) < rv * .85: return
+        sol_r = INFO[nome]['r'] * .8
     if yaw is None: yaw = random.uniform(0, math.tau)
     if y is None: y = altura(x, z)
     PROPS.append([nome, round(x, 2), round(y, 2), round(z, 2), round(yaw, 3), round(s, 3)])
@@ -725,7 +729,7 @@ def exportar():
         mw = o.matrix_world
         # matriz 3x4 convertida para o eixo do jogo
         R = [[mw[0][0], mw[0][2], -mw[0][1], mw[0][3]], [mw[2][0], mw[2][2], -mw[2][1], mw[2][3]], [-mw[1][0], -mw[1][2], mw[1][1], -mw[1][3]]]
-        objs.append([me.name, [round(x, 4) for row in R for x in row], cor, emis])
+        objs.append([me.name, [round(x, 4) for row in R for x in row], cor, emis, o.name.split('.')[0]])
     p = os.path.join(OUT, 'orlavento.json')
     with open(p, 'w') as f: json.dump({'malhas': meshes, 'objetos': objs, 'caminho': {'pts': [[round(a, 2), round(b, 2), round(c, 2)] for a, b, c in CAMINHO], 'larg': LARG, 'sx': SX, 'hs': HS}, 'alturas': HGRID, 'cavernas': CAV_S, 'colisao': COLISAO, 'props': PROPS}, f, separators=(',', ':'))
     open(os.path.join(OUT, 'orlavento_log.txt'), 'a').write('EXPORTADO %d objetos, %d malhas, %d bytes\n' % (len(objs), len(meshes), os.path.getsize(p)))

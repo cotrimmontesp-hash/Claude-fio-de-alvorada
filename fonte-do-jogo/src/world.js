@@ -106,8 +106,8 @@ function blenderMap(J, skip) {
       for (const q of [a, b, c]) { i.push(p.length / 3); p.push(P[q], P[q + 1], P[q + 2]); n.push(nx, ny, nz); } }
     return { p, n, i };
   })());
-  for (const [name, R, cor, em] of J.objetos) {
-    const base = name.split('.')[0]; if (skip(base)) continue;
+  for (const [name, R, cor, em, onome] of J.objetos) {
+    const base = onome || name.split('.')[0]; if (skip(base)) continue;
     const g = geo(name), m = [R[0], R[4], R[8], 0, R[1], R[5], R[9], 0, R[2], R[6], R[10], 0, R[3], R[7], R[11], 1];
     if (g.c) { // chão com cor por vértice (terreno da vila e encosta da montanha)
       const c = []; for (let k = 0; k < g.c.length; k += 3) c.push(g.c[k], g.c[k + 1], g.c[k + 2], 0);
@@ -236,12 +236,14 @@ function buildWorld() {
     for (const l of W.lights.slice(n0.li)) l.p = [l.p[0], l.p[1] + HS, l.p[2]];
     for (let k = n0.to; k < W.torches.length; k++) W.torches[k] = [W.torches[k][0], W.torches[k][1] + HS, W.torches[k][2]]; }
   if (MAPA) { // pedras sempre no chão (não flutuam) e com colisão (não dá pra subir nelas)
-    for (const o of MAPA.objetos) { const base = o[0].split('.')[0], R = o[1]; if (!/^(PedraTrilha|Agulha|Pedra|Pedregulho|Trilha)$/.test(base)) continue;
+    for (const o of MAPA.objetos) { const base = o[4] || o[0].split('.')[0], R = o[1]; if (!/^(PedraTrilha|Agulha|Pedra|Pedregulho|Trilha)$/.test(base)) continue;
       if (base !== 'Agulha') { const g = groundH(R[3], R[11]); if (Math.abs(R[7] - g) > .4) R[7] = g + .1; } const s = Math.hypot(R[0], R[4], R[8]), s2 = Math.hypot(R[2], R[6], R[10]); W.obst.push({ x: R[3], z: R[11], r: Math.max(.3, Math.min(s, s2) * .85) }); }
     for (const [x, z, r] of MAPA.colisao || []) W.obst.push({ x, z, r }); // colisão que vem junto do mapa do Blender
-    for (const [nm, R] of MAPA.objetos) if (nm.split('.')[0] === 'Lanterna' && Math.hypot(R[3], R[11] + 12) > 30) W.lights.push({ p: [R[3], R[7] + .3, R[11]], c: V.sc(C(0xffb070), 2.6), r: 11 }); // lanternas das trilhas iluminam o caminho
-    for (const [nm, R] of MAPA.objetos) if (nm.split('.')[0] === 'CristalG') W.lights.push({ p: [R[3], R[7] + .6, R[11]], c: V.sc(C(0x40ff90), 2.4), r: 9 });
-    const bm = blenderMap(MAPA, b => b === 'Boneco' || b === 'Palha'); if (bm.ground) { W.ground = bm.ground[0]; W.grounds = bm.ground.slice(1); } W.blender = mkMesh(bm.mesh); }
+    for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'Lanterna' && Math.hypot(R[3], R[11] + 12) > 30) W.lights.push({ p: [R[3], R[7] + .3, R[11]], c: V.sc(C(0xffb070), 2.6), r: 11 }); // lanternas das trilhas iluminam o caminho
+    for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'CristalG') W.lights.push({ p: [R[3], R[7] + .6, R[11]], c: V.sc(C(0x40ff90), 2.4), r: 9 });
+    const ROCHA = /^(Pedra|Rocha|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
+    const bm = blenderMap(MAPA, b => b === 'Boneco' || b === 'Palha' || ROCHA.test(b)); if (bm.ground) { W.ground = bm.ground[0]; W.grounds = bm.ground.slice(1); } W.blender = mkMesh(bm.mesh);
+    const bmR = blenderMap(MAPA, b => !ROCHA.test(b)); W.blenderR = mkMesh(bmR.mesh); }
   W.mesh = mkMesh(g); W.vc = g.p.length / 3;
   // bonecos de treino
   W.dummies = [[-6.2, 0, 2.2], [-6.2, 0, -0.2]].map(p => ({ pos: p, hp: 1, shake: 0, hits: 0 }));
@@ -250,9 +252,10 @@ function buildWorld() {
 W.lights = []; W.torches = [];
 function drawWorld(time) {
   if (W.serraMesh) R.draw(W.serraMesh, M.T(0, HS, 0), [1, 1, 1], { spec: .15, grain: .35, rim: .03 }); if (R.cam[0] > 20) drawSerra(time);
-  R.draw(W.ground, M.I(), [1, 1, 1], { spec: .05, grain: .5, rim: 0 }); if (W.grounds) for (const gm of W.grounds) R.draw(gm, M.I(), [1, 1, 1], { spec: .05, grain: .5, rim: 0 });
+  R.draw(W.ground, M.I(), [1, 1, 1], { spec: .05, grain: .5, rim: 0, terr: 1 }); if (W.grounds) for (const gm of W.grounds) R.draw(gm, M.I(), [1, 1, 1], { spec: .05, grain: .5, rim: 0, terr: 1 });
   R.draw(W.mesh, M.I(), [1, 1, 1], { spec: .15, grain: .35, rim: .03 });
   if (W.blender) R.draw(W.blender, M.I(), [1, 1, 1], { spec: .12, grain: .35, rim: .03 });
+  if (W.blenderR) R.draw(W.blenderR, M.I(), [1, 1, 1], { spec: .08, grain: -1, rim: .03 });
   if (W.bridgeOk) R.draw(W.dyn.bridgeMid, M.I(), [1, 1, 1], { spec: .1, grain: .3 });
   for (const l of W.lights) R.light(l.p, V.sc(l.c, .9 + Math.sin(time * 9 + l.p[2]) * .08), l.r);
   for (const t of W.torches) { for (let k = 0; k < 2; k++) R.pt([t[0] + rnd(-.08, .08), t[1] + .15 + rnd(0, .25), t[2] + rnd(-.08, .08)], rnd(.15, .3), [1, .55, .2], .7); }

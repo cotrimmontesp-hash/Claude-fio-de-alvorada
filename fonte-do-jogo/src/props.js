@@ -34,7 +34,7 @@ function montarCenario() {
     for (const q of prims) { gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let j = 0; j < 4; j++) { gl.enableVertexAttribArray(6 + j); gl.vertexAttribPointer(6 + j, 4, gl.FLOAT, false, 64, j * 16); gl.vertexAttribDivisor(6 + j, 1); } }
     gl.bindVertexArray(null);
     const alto = /Tree|Pine/.test(nome), miudo = /Grass|Flower|Clover|Pebble|Fern|Mushroom|Plant|Pot|Bucket|Farm/.test(nome);
-    CEN.grupos.push({ nome, ib, prims, cel, dist: miudo ? 45 : alto ? 120 : 80, sombra: !miudo, miudo });
+    CEN.grupos.push({ nome, ib, prims, cel, dist: miudo ? 45 : alto ? 120 : 80, sombra: !miudo, miudo, rocha: /^(Rock_|Pebble|RockPath)/.test(nome) });
   }
   CEN.ok = true; return true;
 }
@@ -46,6 +46,7 @@ function desenharCenario(shadow, L, common) {
   const ox = shadow ? foco[0] : cam[0], oz = shadow ? foco[2] : cam[2];
   const leve = typeof OPT !== 'undefined' && OPT.economia; if (shadow && leve) { gl.bindVertexArray(null); return; }
   for (const g of CEN.grupos) { if (shadow && !g.sombra) continue; if (leve && g.miudo) continue; const lim = (shadow ? Math.min(g.dist, 40) : g.dist * (leve ? .6 : 1)) + 23;
+    if (!shadow) gl.uniform1f(u.uGrain, g.rocha ? -1 : 0);
     for (const q of g.prims) { const cut = q.alpha ? .3 : 0; gl.uniform1f(u.uCut, cut);
       if (!shadow) { gl.uniform3fv(u.uCol, q.col); gl.uniform1f(u.uHasTex, q.tex ? 1 : 0); }
       gl.bindTexture(gl.TEXTURE_2D, q.tex || null); gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.ib);
