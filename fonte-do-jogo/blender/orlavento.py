@@ -129,6 +129,7 @@ def altura(x, z):
     dV, hV, sV = seg_perto(T_VILA, x, z); dR, hR, _ = seg_perto(T_RAVINA, x, z)
     if dV <= LARG / 2: return hV - .03
     if dR <= LARG / 2: return hR - .03
+    if dist_walk(x, z) <= 0: return 0   # vila, ponte, floresta e arena do chefe: chão no nível certo (0)
     M = massa(x, z); low = M
     def junta(d, a, b_, h):
         nonlocal low
