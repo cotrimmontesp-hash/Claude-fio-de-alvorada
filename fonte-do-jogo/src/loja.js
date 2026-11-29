@@ -72,8 +72,13 @@ function lojaInit() {
   const bp = document.createElement('button'); bp.id = 'bLoja'; bp.textContent = 'Ferreiro (loja)'; bp.onclick = () => abrirLoja('pause'); const pb = $('bTree'); pb.parentNode.insertBefore(bp, pb.nextSibling);
   const dl = document.createElement('button'); dl.id = 'lbDif'; dl.onclick = trocarDif; $('lbMini').insertBefore(dl, bl.nextSibling);
   const dp = document.createElement('button'); dp.id = 'bDif'; dp.onclick = trocarDif; pb.parentNode.insertBefore(dp, bp.nextSibling); difBotoes();
+  const gl_ = document.createElement('button'); gl_.id = 'lbGraf'; gl_.onclick = trocarGraf; $('lbMini').insertBefore(gl_, dl.nextSibling);
+  const gp = document.createElement('button'); gp.id = 'bGraf'; gp.onclick = trocarGraf; pb.parentNode.insertBefore(gp, dp.nextSibling); grafBotoes();
   moedasHUD();
 }
+function grafBotoes() { for (const id of ['lbGraf', 'bGraf']) { const b = document.getElementById(id); if (b) b.textContent = 'Gráfico: ' + (OPT.economia ? 'Leve' : 'Bonito'); } }
+function trocarGraf() { OPT.economia = !OPT.economia; window.SEM_POS = OPT.economia ? 1 : 0; const q = OPT.quality * (OPT.economia ? .75 : 1); window.QUALITY = q; resize(); saveOpts(); grafBotoes();
+  const c = document.getElementById('oEco'); if (c) c.checked = OPT.economia; if (typeof hint === 'function') hint('Gráfico: <b>' + (OPT.economia ? 'Leve' : 'Bonito') + '</b>', 2500); }
 setTimeout(lojaInit, 300);
 
 // chefes mais fortes: batem mais forte e, na fúria, batem ainda mais e aguentam mais golpes

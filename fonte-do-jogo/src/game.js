@@ -3,6 +3,8 @@ const $ = id => document.getElementById(id);
 const S = { mode: 'load', time: 0, ts: 1, hitstop: 0, slow: 0, shake: 0, real: 0 };
 let OPT = { sens: 1, inv: false, music: .55, sfx: .8, nums: true, quality: 1, economia: false };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('fio_opts') || '{}')); } catch (e) { }
+try { if (!localStorage.getItem('fio_leve_v1')) { OPT.economia = true; localStorage.setItem('fio_leve_v1', '1'); } } catch (e) { OPT.economia = true; } // começa no modo leve
+window.SEM_POS = OPT.economia ? 1 : 0;
 window.QUALITY = OPT.quality * (OPT.economia ? .75 : 1); resize();
 const saveOpts = () => { try { localStorage.setItem('fio_opts', JSON.stringify(OPT)); } catch (e) { } };
 

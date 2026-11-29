@@ -240,7 +240,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#d9a650}
   <div class="row"><label for="oMus">Música</label><input id="oMus" type="range" min="0" max="1" step=".05"><span id="vMus"></span></div>
   <div class="row"><label for="oSfx">Efeitos</label><input id="oSfx" type="range" min="0" max="1" step=".05"><span id="vSfx"></span></div>
   <div class="row"><label for="oQual">Resolução</label><input id="oQual" type="range" min=".5" max="1" step=".25"><span id="vQual"></span></div>
-  <div class="row"><label for="oEco">Economia de energia (menos barulho)</label><input id="oEco" type="checkbox"><span></span></div>
+  <div class="row"><label for="oEco">Modo leve (gráfico mais simples, roda melhor no celular)</label><input id="oEco" type="checkbox"><span></span></div>
   <div class="row"><label for="oNums">Números de dano</label><input id="oNums" type="checkbox"><span></span></div>
   <div class="btns" style="margin-top:18px"><button id="bOptBack">Voltar</button></div></div></div>
 <div class="scr" id="pause"><div class="panel"><h2>Pausa</h2><div class="btns"><button id="bRes">Continuar</button><button id="bTree">Árvore de Nera</button><button id="bOpt2">Opções</button><button id="bMenu">Voltar ao menu</button></div><p class="info">O jogo salva sozinho no fim de cada missão.<br>Para fechar o jogo: <b>Ctrl + W</b> ou o X da aba.</p></div></div>
@@ -1314,6 +1314,8 @@ const $ = id => document.getElementById(id);
 const S = { mode: 'load', time: 0, ts: 1, hitstop: 0, slow: 0, shake: 0, real: 0 };
 let OPT = { sens: 1, inv: false, music: .55, sfx: .8, nums: true, quality: 1, economia: false };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('fio_opts') || '{}')); } catch (e) { }
+try { if (!localStorage.getItem('fio_leve_v1')) { OPT.economia = true; localStorage.setItem('fio_leve_v1', '1'); } } catch (e) { OPT.economia = true; } // começa no modo leve
+window.SEM_POS = OPT.economia ? 1 : 0;
 window.QUALITY = OPT.quality * (OPT.economia ? .75 : 1); resize();
 const saveOpts = () => { try { localStorage.setItem('fio_opts', JSON.stringify(OPT)); } catch (e) { } };
 
@@ -2508,6 +2510,7 @@ function startNew() { localStorage.removeItem(SAVE_K); freshProg(); MIS.flags = 
 function fillOpts() { $('oSens').value = OPT.sens; $('oMus').value = OPT.music; $('oSfx').value = OPT.sfx; $('oQual').value = OPT.quality; $('oInv').checked = OPT.inv; $('oNums').checked = OPT.nums; $('oEco').checked = OPT.economia; readOpts(); }
 function readOpts() { OPT.sens = +$('oSens').value; OPT.music = +$('oMus').value; OPT.sfx = +$('oSfx').value; OPT.quality = +$('oQual').value; OPT.inv = $('oInv').checked; OPT.nums = $('oNums').checked; OPT.economia = $('oEco').checked;
   $('vSens').textContent = OPT.sens.toFixed(1) + 'x'; $('vMus').textContent = Math.round(OPT.music * 100) + '%'; $('vSfx').textContent = Math.round(OPT.sfx * 100) + '%'; $('vQual').textContent = OPT.quality >= 1 ? 'Alta' : OPT.quality >= .75 ? 'Média' : 'Baixa';
+  window.SEM_POS = OPT.economia ? 1 : 0; if (typeof grafBotoes === 'function') grafBotoes();
   AU.vol(); const q = OPT.quality * (OPT.economia ? .75 : 1); if (window.QUALITY !== q) { window.QUALITY = q; resize(); } saveOpts(); }
 // ---------- toque ----------
 function bindTouch() {
@@ -2531,7 +2534,7 @@ function bindTouch() {
 let last = performance.now(), fpsA = 60;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (OPT.economianomia && now - last < 1000 / 30 - 2) return;
+  if (OPT.economia && now - last < 1000 / 30 - 2) return;
   const raw = (now - last) / 1000; let rdt = Math.min(raw, 1 / 20); last = now; fpsA = lerp(fpsA, 1 / Math.max(raw, .001), .05); if (window.FIXDT) rdt = window.FIXDT;
   const I = readInput(); MIS.act = I.act;
   if (S.slow > 0) { S.slow -= rdt; if (S.slow <= 0) S.ts = 1; }
@@ -2860,8 +2863,13 @@ function lojaInit() {
   const bp = document.createElement('button'); bp.id = 'bLoja'; bp.textContent = 'Ferreiro (loja)'; bp.onclick = () => abrirLoja('pause'); const pb = $('bTree'); pb.parentNode.insertBefore(bp, pb.nextSibling);
   const dl = document.createElement('button'); dl.id = 'lbDif'; dl.onclick = trocarDif; $('lbMini').insertBefore(dl, bl.nextSibling);
   const dp = document.createElement('button'); dp.id = 'bDif'; dp.onclick = trocarDif; pb.parentNode.insertBefore(dp, bp.nextSibling); difBotoes();
+  const gl_ = document.createElement('button'); gl_.id = 'lbGraf'; gl_.onclick = trocarGraf; $('lbMini').insertBefore(gl_, dl.nextSibling);
+  const gp = document.createElement('button'); gp.id = 'bGraf'; gp.onclick = trocarGraf; pb.parentNode.insertBefore(gp, dp.nextSibling); grafBotoes();
   moedasHUD();
 }
+function grafBotoes() { for (const id of ['lbGraf', 'bGraf']) { const b = document.getElementById(id); if (b) b.textContent = 'Gráfico: ' + (OPT.economia ? 'Leve' : 'Bonito'); } }
+function trocarGraf() { OPT.economia = !OPT.economia; window.SEM_POS = OPT.economia ? 1 : 0; const q = OPT.quality * (OPT.economia ? .75 : 1); window.QUALITY = q; resize(); saveOpts(); grafBotoes();
+  const c = document.getElementById('oEco'); if (c) c.checked = OPT.economia; if (typeof hint === 'function') hint('Gráfico: <b>' + (OPT.economia ? 'Leve' : 'Bonito') + '</b>', 2500); }
 setTimeout(lojaInit, 300);
 
 // chefes mais fortes: batem mais forte e, na fúria, batem ainda mais e aguentam mais golpes
@@ -2904,7 +2912,7 @@ function montarCenario() {
     for (const q of prims) { gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let j = 0; j < 4; j++) { gl.enableVertexAttribArray(6 + j); gl.vertexAttribPointer(6 + j, 4, gl.FLOAT, false, 64, j * 16); gl.vertexAttribDivisor(6 + j, 1); } }
     gl.bindVertexArray(null);
     const alto = /Tree|Pine/.test(nome), miudo = /Grass|Flower|Clover|Pebble|Fern|Mushroom|Plant|Pot|Bucket|Farm/.test(nome);
-    CEN.grupos.push({ nome, ib, prims, cel, dist: miudo ? 45 : alto ? 120 : 80, sombra: !miudo });
+    CEN.grupos.push({ nome, ib, prims, cel, dist: miudo ? 45 : alto ? 120 : 80, sombra: !miudo, miudo });
   }
   CEN.ok = true; return true;
 }
@@ -2914,7 +2922,8 @@ function desenharCenario(shadow, L, common) {
   gl.useProgram(PG.p); if (shadow) gl.uniformMatrix4fv(u.uL, false, L); else { common(u); gl.uniform1f(u.uSpec, .08); gl.uniform3fv(u.uEm, [0, 0, 0]); gl.uniform1f(u.uGrain, 0); gl.uniform1f(u.uRim, .12); gl.uniform1f(u.uFlash, 0); }
   gl.uniform1i(u.uAlb, 2); gl.activeTexture(gl.TEXTURE2);
   const ox = shadow ? foco[0] : cam[0], oz = shadow ? foco[2] : cam[2];
-  for (const g of CEN.grupos) { if (shadow && !g.sombra) continue; const lim = (shadow ? Math.min(g.dist, 40) : g.dist) + 23;
+  const leve = typeof OPT !== 'undefined' && OPT.economia; if (shadow && leve) { gl.bindVertexArray(null); return; }
+  for (const g of CEN.grupos) { if (shadow && !g.sombra) continue; if (leve && g.miudo) continue; const lim = (shadow ? Math.min(g.dist, 40) : g.dist * (leve ? .6 : 1)) + 23;
     for (const q of g.prims) { const cut = q.alpha ? .3 : 0; gl.uniform1f(u.uCut, cut);
       if (!shadow) { gl.uniform3fv(u.uCol, q.col); gl.uniform1f(u.uHasTex, q.tex ? 1 : 0); }
       gl.bindTexture(gl.TEXTURE_2D, q.tex || null); gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.ib);

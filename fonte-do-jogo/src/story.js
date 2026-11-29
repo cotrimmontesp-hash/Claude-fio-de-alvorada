@@ -476,6 +476,7 @@ function startNew() { localStorage.removeItem(SAVE_K); freshProg(); MIS.flags = 
 function fillOpts() { $('oSens').value = OPT.sens; $('oMus').value = OPT.music; $('oSfx').value = OPT.sfx; $('oQual').value = OPT.quality; $('oInv').checked = OPT.inv; $('oNums').checked = OPT.nums; $('oEco').checked = OPT.economia; readOpts(); }
 function readOpts() { OPT.sens = +$('oSens').value; OPT.music = +$('oMus').value; OPT.sfx = +$('oSfx').value; OPT.quality = +$('oQual').value; OPT.inv = $('oInv').checked; OPT.nums = $('oNums').checked; OPT.economia = $('oEco').checked;
   $('vSens').textContent = OPT.sens.toFixed(1) + 'x'; $('vMus').textContent = Math.round(OPT.music * 100) + '%'; $('vSfx').textContent = Math.round(OPT.sfx * 100) + '%'; $('vQual').textContent = OPT.quality >= 1 ? 'Alta' : OPT.quality >= .75 ? 'Média' : 'Baixa';
+  window.SEM_POS = OPT.economia ? 1 : 0; if (typeof grafBotoes === 'function') grafBotoes();
   AU.vol(); const q = OPT.quality * (OPT.economia ? .75 : 1); if (window.QUALITY !== q) { window.QUALITY = q; resize(); } saveOpts(); }
 // ---------- toque ----------
 function bindTouch() {
@@ -499,7 +500,7 @@ function bindTouch() {
 let last = performance.now(), fpsA = 60;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (OPT.economianomia && now - last < 1000 / 30 - 2) return;
+  if (OPT.economia && now - last < 1000 / 30 - 2) return;
   const raw = (now - last) / 1000; let rdt = Math.min(raw, 1 / 20); last = now; fpsA = lerp(fpsA, 1 / Math.max(raw, .001), .05); if (window.FIXDT) rdt = window.FIXDT;
   const I = readInput(); MIS.act = I.act;
   if (S.slow > 0) { S.slow -= rdt; if (S.slow <= 0) S.ts = 1; }
