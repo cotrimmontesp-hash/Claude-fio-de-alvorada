@@ -298,8 +298,7 @@ def ravina():
     for sx in (-1, 1):
         paredao('Penhasco', [(sx * 15.2, z) for z in zs], lambda x, z: altura(x, z) + 7, -1, (-sx, 0), m, 1.1, 9 + sx)
     for x, z in [(-9, -76), (8, -85), (-6, -90), (10, -72), (-12, -94), (12, -80)]: rocha('Pedregulho', x, z, .3, (1.6, 1.4, 1.0), m, int(x * 7))
-    for z in range(-97, -111, -3):
-        for s_ in (-1, 1): rocha('Trilha', s_ * random.uniform(4.6, 6), z, .5, (1.8, 1.8, 1.3), m, z + s_)
+    # (as pedras da trilha antiga saíram: ficavam no meio do caminho novo das ruínas)
 @etapa
 def arena():
     m = mat('menir', 0x625c58, .85)

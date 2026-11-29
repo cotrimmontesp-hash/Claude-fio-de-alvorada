@@ -239,6 +239,9 @@ function buildWorld() {
     for (const o of MAPA.objetos) { const base = o[4] || o[0].split('.')[0], R = o[1]; if (!/^(PedraTrilha|Agulha|Pedra|Pedregulho|Trilha)$/.test(base)) continue;
       if (base !== 'Agulha') { const g = groundH(R[3], R[11]); if (Math.abs(R[7] - g) > .4) R[7] = g + .1; } const s = Math.hypot(R[0], R[4], R[8]), s2 = Math.hypot(R[2], R[6], R[10]); W.obst.push({ x: R[3], z: R[11], r: Math.max(.3, Math.min(s, s2) * .85) }); }
     for (const [x, z, r] of MAPA.colisao || []) W.obst.push({ x, z, r }); // colisão que vem junto do mapa do Blender
+    // nenhuma pedra ou objeto pode fechar um caminho: o que encosta na trilha perde a colisão
+    { const TR = [TRILHA, TRILHAS.vila, TRILHAS.ravina, ...TR_SERRA];
+      W.obst = W.obst.filter(o => { if (!o.r) return true; for (const T of TR) { const p = pertoT(T, o.x, o.z); if (p.d < TRILHA_L / 2 + o.r - .2) return false; } return true; }); }
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'Lanterna' && Math.hypot(R[3], R[11] + 12) > 30) W.lights.push({ p: [R[3], R[7] + .3, R[11]], c: V.sc(C(0xffb070), 2.6), r: 11 }); // lanternas das trilhas iluminam o caminho
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'CristalG') W.lights.push({ p: [R[3], R[7] + .6, R[11]], c: V.sc(C(0x40ff90), 2.4), r: 9 });
     const ROCHA = /^(Pedra|Rocha|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
