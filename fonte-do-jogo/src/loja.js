@@ -26,7 +26,7 @@ const LOJA_K = 'fio_loja';
 const LOJA = { moedas: 0, itens: {} };
 try { Object.assign(LOJA, JSON.parse(localStorage.getItem(LOJA_K) || '{}')); } catch (e) { }
 function lojaSalva() { try { localStorage.setItem(LOJA_K, JSON.stringify(LOJA)); } catch (e) { } }
-const MOEDAS = { tecelao: 6, fieira: 7, larva: 2, filhote: 8, bruta: 16, saltador: 10, cao: 150, irma: 220 };
+const MOEDAS = { tecelao: 6, fieira: 7, larva: 2, filhote: 8, bruta: 16, saltador: 10, cao: 150, irma: 220, espelho: 12, mare: 12, eco: 2, varelle: 320 };
 const _killEnemyL = killEnemy;
 killEnemy = function (e) {
   const r = _killEnemyL(e); const m = Math.round((MOEDAS[e.type] || 5) * (e.elite ? 2 : 1));

@@ -338,6 +338,10 @@ const EDEF = {
   saltador: { hp: 52, post: 30, dmg: 14, spd: 4.4, rad: .45, xp: 45, name: 'Saltador de Fenda', scale: .92 },
   irma: { hp: 1280, post: 260, dmg: 17, spd: 4.4, rad: 1.1, xp: 450, name: 'Rasga-Dobra', boss: true, scale: 1.12 },
   cao: { hp: 950, post: 220, dmg: 14, spd: 4.2, rad: 1.2, xp: 300, name: 'Fera de Fios Rotos', boss: true },
+  espelho: { hp: 70, post: 34, dmg: 16, spd: 3.6, rad: .45, xp: 55, name: 'Espelho de Névoa' },
+  mare: { hp: 60, post: 30, dmg: 12, spd: 2.8, rad: .45, xp: 55, name: 'Maré-Fiada' },
+  eco: { hp: 34, post: 20, dmg: 14, spd: 4.8, rad: .45, xp: 8, name: 'Eco de Névoa' },
+  varelle: { hp: 1730, post: 300, dmg: 20, spd: 4.6, rad: 1.1, xp: 600, name: 'Capitã Varelle', boss: true, scale: 1.15 },
 };
 let EID = 0;
 function spawn(type, x, z, o = {}) {
@@ -345,9 +349,12 @@ function spawn(type, x, z, o = {}) {
     flash: 0, stun: 0, y: 0, vy: 0, dead: false, deadT: 0, rad: d.rad, boss: !!d.boss, spawnT: o.instant ? 0 : .8, aggro: o.aggro || 30, seg: [] };
   if (type === 'tecelao') e.rig = CAST.tecelao(); else if (type === 'fieira') e.rig = CAST.fieira(); else if (type === 'cao') e.rig = MODELS.warrok ? CAST.warrok() : dogRig(1.7); else if (type === 'filhote') e.rig = MODELS.parasita ? CAST.parasita() : dogRig(.78);
   else if (type === 'bruta') { e.rig = CAST.tecelao(); e.rig.tint = [lin(0x7a756c), .5]; } else if (type === 'saltador') { e.rig = MODELS.parasita ? CAST.parasita() : CAST.fieira(); if (!MODELS.parasita) e.rig.tint = [lin(0x6a7a58), .4]; } else if (type === 'irma') { e.rig = MODELS.mutante ? CAST.mutante() : CAST.mireia(); if (!MODELS.mutante) e.rig.tint = [lin(0x3a2040), .55]; }
-  e.baseScale = d.scale || 1; e.human = ['tecelao', 'fieira', 'bruta', 'saltador', 'irma'].includes(type) || (e.rig && e.rig.isSkin);
+  else if (type === 'espelho') { e.rig = CAST.fieira(); e.rig.tint = [lin(0xc8dce4), .62]; } else if (type === 'mare') { e.rig = CAST.fieira(); e.rig.tint = [lin(0x1f5a66), .55]; }
+  else if (type === 'varelle') { e.rig = CAST.mireia(); e.rig.tint = [lin(0x1a2e40), .5]; } else if (type === 'eco') { e.rig = CAST.mireia(); e.rig.tint = [lin(0xa8c4d0), .72]; }
+  e.baseScale = d.scale || 1; e.human = ['tecelao', 'fieira', 'bruta', 'saltador', 'irma', 'espelho', 'mare', 'varelle', 'eco'].includes(type) || (e.rig && e.rig.isSkin);
   if (type === 'irma' && MODELS.mutante) e.baseScale = 1; if (type === 'cao' && e.rig.isSkin) e.baseScale = 1.15; if (type === 'filhote' && e.rig.isSkin) e.baseScale = .72; if (type === 'saltador' && MODELS.parasita) e.baseScale = .95;
   if (MIS.cur >= 3 && !d.boss) { const k = ['tecelao', 'fieira', 'larva'].includes(type) ? 1.25 : 1; e.hp = e.maxhp = Math.round(d.hp * k); e.dmgMul = 1.15; e.cdMul = .85; }
+  if (MIS.cur >= 6 && !d.boss) { const k = ['espelho', 'mare', 'eco'].includes(type) ? 1 : 1.25; e.hp = e.maxhp = Math.round(e.maxhp * k); e.dmgMul = 1.15 * 1.15; e.cdMul = .85 * .85; } // capítulo 3: mais duros
   if (o.elite) { e.hp = e.maxhp = e.maxhp * 2; e.post = e.maxpost = e.maxpost * 1.6; e.baseScale *= 1.18; e.elite = true; e.dmgMul = (e.dmgMul || 1) * 1.2; }
   if (e.rig) e.rig.yaw = e.yaw;
   if (e.boss) { e.fury = false; e.nextSummon = 14; e.rad = 1.3; }
@@ -363,13 +370,13 @@ function hurtEnemy(e, base, kind, post, o = {}) {
   const h = e.boss ? 2.6 * (e.rig.scale / 1.7) : e.type === 'larva' ? .7 : 2;
   num(V.add(e.pos, [0, h, 0]), dmg, crit ? 'c' : kind, crit || kind === 'p');
   { const hp_ = V.add(e.pos, [0, h * .55, 0]); sparks(hp_, crit ? [1, .55, .3] : V.lerp(ENERGIA, [1, 1, 1], .3), crit ? 18 : 11); raios(hp_, crit ? 5 : 3); R.light(hp_, V.sc(ENERGIA, 3), 5); } AU.hit(o.heavy || crit);
-  if (!broken) { e.post -= post; if (e.post <= 0) { e.stun = e.boss ? 3.2 : 2.5; e.post = e.maxpost; e.st = 'stun'; e.t = 0; num(V.add(e.pos, [0, h + .5, 0]), 'Quebra de postura', 'g', true); icon('Postura quebrada!', 'gold'); S.hitstop = .12; AU.clang(); CAM.zoom = .4; } }
+  if (!broken) { e.post -= post * (e.boss && P.nodes.veu ? 1.5 : 1); if (e.post <= 0) { e.stun = e.boss ? 3.2 : 2.5; e.post = e.maxpost; e.st = 'stun'; e.t = 0; num(V.add(e.pos, [0, h + .5, 0]), 'Quebra de postura', 'g', true); icon('Postura quebrada!', 'gold'); S.hitstop = .12; AU.clang(); CAM.zoom = .4; } }
   const armor = (e.type === 'bruta' && (e.st === 'wind' || e.st === 'atk')) || (e.type === 'saltador' && (e.st === 'leap' || e.st === 'leapW'));
   if (e.markT > 0) e.hp -= Math.round(dmg * .25);
   if (o.mark && P.nodes.elemental) e.markT = 5;
   if (!e.boss && !broken && e.type !== 'filhote' && !armor) { e.st = 'hurt'; e.t = 0; const d = V.norm(V.sub(e.pos, P.pos)); moveEnt(e.pos, d[0] * (o.heavy ? 1.2 : .35), d[2] * (o.heavy ? 1.2 : .35), e.rad); }
   if (o.launch && !e.boss && e.type !== 'filhote' && e.type !== 'bruta' && !armor) { e.vy = 6.5; e.y = Math.max(e.y, .01); }
-  if (e.boss && !e.fury && e.hp <= e.maxhp * .5) { e.hp = Math.ceil(e.maxhp * .5); if (e.type === 'irma') irmaFury(e); else bossFury(e); }
+  if (e.boss && !e.fury && e.hp <= e.maxhp * .5) { e.hp = Math.ceil(e.maxhp * .5); if (e.type === 'irma') irmaFury(e); else if (e.type === 'varelle') varelleFury(e); else bossFury(e); }
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
@@ -400,11 +407,14 @@ function enemyUpdate(e, dt) {
   if (e.type === 'bruta') return bruteAI(e, dt, d, pd);
   if (e.type === 'saltador') return saltAI(e, dt, d, pd);
   if (e.type === 'irma') return irmaAI(e, dt, d, pd);
+  if (e.type === 'espelho') return espelhoAI(e, dt, d, pd);
+  if (e.type === 'mare') return mareAI(e, dt, d, pd);
+  if (e.type === 'varelle') return varelleAI(e, dt, d, pd);
   const D = e.d; let mv = 0;
   if (e.st === 'hurt') { if (e.t > .32) e.st = 'chase'; }
   else if (e.st === 'stun') { }
   else if (pd) { mv = 0; }
-  else if (e.type === 'tecelao' || e.type === 'larva') {
+  else if (e.type === 'tecelao' || e.type === 'larva' || e.type === 'eco') {
     const R0 = e.type === 'larva' ? 1.0 : 1.8;
     if (e.st === 'chase') {
       faceP(e, dt, 7);
@@ -495,6 +505,8 @@ function enemyDraw(e, dt) {
   if (e.human) {
     const AM = { tecelao: { wind: 'fwind', atk: 'hv' }, fieira: { wind: 'fcast', atk: 'fcast' }, bruta: { wind: 'bwind', atk: 'batk' }, saltador: { leapW: 'fwind', leap: 'leap', atk: 'hv' },
       irma: { comboW: 's1', combo: 's3', rasgoW: 's4', dashW: 'charge', dash: 's2', roar: 'fwind', jumpW: 'fwind', jump: 'leap', land: 'hv' },
+      espelho: { wind: 'fwind', atk: 'hv', mark: 'fcast', strike: 's4' }, mare: { wind: 'fcast', atk: 'fcast' }, eco: { wind: 's1', atk: 's3' },
+      varelle: { comboW: 's1', combo: 's3', fogW: 'fcast', fog: 'fcast', cruzW: 'fwind', cruz: 's4', dashW: 'charge', dash: 's2', roar: 'fwind' },
       cao: { biteW: 'bwind', bite: 'batk', chargeW: 'fwind', howl: 'fwind', pullW: 'fcast', pull: 'fcast', whipW: 'bwind', whip: 'batk', roar: 'fwind' },
       filhote: { biteW: 'bwind', bite: 'batk', chargeW: 'fwind', pullW: 'fcast', pull: 'fcast' } }[e.type] || {};
     const actM = { hurt: 'hit', stun: 'kneel', ...AM };
@@ -519,10 +531,18 @@ function updProj(dt) {
   for (let i = PROJ.length - 1; i >= 0; i--) { const q = PROJ[i]; q.life -= dt; if (q.life <= 0) { PROJ.splice(i, 1); continue; }
     const to = V.norm(V.sub(V.add(P.pos, [0, 1.1, 0]), q.p)), sp = V.len(q.v); q.v = V.sc(V.norm(V.lerp(V.norm(q.v), to, 1.2 * dt)), sp);
     q.tr.push([...q.p]); if (q.tr.length > 8) q.tr.shift(); q.p = V.add(q.p, V.sc(q.v, dt));
-    if (V.len(V.sub(q.p, V.add(P.pos, [0, 1.1, 0]))) < .7) { q.life = 0; if (hurtPlayer(q.dmg, q.src)) { } else if (P.iframe > 0) { } }
-    R.pt(q.p, .22, [1, .35, .7], 1); R.pt(q.p, .6, [.9, .2, .5], .3); for (let k = 1; k < q.tr.length; k++) R.beam(q.tr[k - 1], q.tr[k], .07, [1, .4, .7], k / q.tr.length);
-    R.light(q.p, [1.2, .3, .7], 4); }
-  for (let i = FOGS.length - 1; i >= 0; i--) { const f = FOGS[i]; f.t -= dt; if (f.t <= 0) { FOGS.splice(i, 1); continue; } if (Math.random() < .4) puff(f.p, [.62, .62, .7], 1, .9, .22 * Math.min(1, f.t)); if (V.d2(P.pos, f.p) < f.r) { P.slow = .25; } }
+    if (V.len(V.sub(q.p, V.add(P.pos, [0, 1.1, 0]))) < .7) { q.life = 0; if (hurtPlayer(q.dmg, q.src)) { if (q.kind === 'mare') mareHit(q); } else if (P.iframe > 0) { } }
+    const qc = q.kind === 'mare' ? [.35, .85, 1] : [1, .35, .7], qc2 = q.kind === 'mare' ? [.2, .6, .9] : [.9, .2, .5];
+    R.pt(q.p, .22, qc, 1); R.pt(q.p, .6, qc2, .3); for (let k = 1; k < q.tr.length; k++) R.beam(q.tr[k - 1], q.tr[k], .07, qc, k / q.tr.length);
+    if (q.kind === 'mare' && Math.random() < .5) part(q.p, [rnd(-.5, .5), rnd(-.5, .5), rnd(-.5, .5)], .4, .07, [.5, .85, 1]);
+    R.light(q.p, V.sc(qc2, 1.4), 4); }
+  for (let i = FOGS.length - 1; i >= 0; i--) { const f = FOGS[i]; if (!f.perm) f.t -= dt; if (f.t <= 0) { FOGS.splice(i, 1); continue; }
+    if (f.drift) { f.p[0] += f.drift[0] * dt; f.p[2] += f.drift[1] * dt; const c = W.confine && W.confine.c; if (c) { const dd = Math.hypot(f.p[0] - c[0], f.p[2] - c[1]); if (dd > W.confine.r - 3) { f.drift = [-(f.p[0] - c[0]) / dd * .8, -(f.p[2] - c[1]) / dd * .8]; } } }
+    const fc = f.tox ? [.45, .7, .4] : f.blind ? [.82, .86, .9] : [.62, .62, .7], big = f.tox || f.blind;
+    if (Math.random() < (big ? .9 : .4)) puff([f.p[0] + (big ? rnd(-f.r, f.r) * .6 : 0), f.p[1], f.p[2] + (big ? rnd(-f.r, f.r) * .6 : 0)], fc, big ? 2 : 1, big ? 1.5 : .9, (big ? .3 : .22) * Math.min(1, f.t));
+    if (big) R.disc(f.p[0], f.p[2], f.r, f.tox ? [.4, .9, .3] : [.7, .8, .9], .08);
+    if (V.d2(P.pos, f.p) < f.r) { P.slow = .25; if (f.blind) P.blind = .4; if (f.tox) { f.dt = (f.dt || 0) - dt; if (f.dt <= 0) { f.dt = .5; hurtPlayer(4 * (typeof DIF === 'function' ? DIF().chefeDano : 1), null); } } } }
+  P.blind = Math.max(0, (P.blind || 0) - dt); { let el = $('cego'); if (!el) { el = document.createElement('div'); el.id = 'cego'; el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 55%,rgba(210,222,228,.15) 18%,rgba(214,224,230,.96) 62%);opacity:0;transition:opacity .25s'; document.body.appendChild(el); } const o = P.blind > 0 && S.mode === 'play' ? .85 : 0; if (el._o !== o) { el._o = o; el.style.opacity = o; } }
 }
 
 // ================= CAPÍTULO 2: novos inimigos e a Irmã Rasga-Dobra =================
@@ -605,6 +625,88 @@ function irmaAI(e, dt, d, pd) {
     if (k >= 1) { e.y = 0; e.st = 'land'; e.t = 0; S.shake = 1.3; AU.hit(true); AU.clang(); for (let q = 0; q < 40; q++) { const a = q / 40 * 6.28; part([e.pos[0] + Math.sin(a) * 3, .3, e.pos[2] + Math.cos(a) * 3], [Math.sin(a) * 3, 2, Math.cos(a) * 3], .6, .12, [1, .4, .5]); }
       if (V.d2(P.pos, e.pos) < 3.2) hurtPlayer(48, e); } }
   else if (e.st === 'land') { e.at = .5 + Math.min(.5, e.t); if (e.t > .9) { e.st = 'chase'; e.cd = 1.2; } }
+  if (mv) { const s = mv * dt; moveEnt(e.pos, Math.sin(e.yaw) * s, Math.cos(e.yaw) * s, e.rad); }
+  e.sp += ((mv ? mv / 4.4 : 0) - e.sp) * (1 - Math.exp(-8 * dt)); e.ph += dt * (2 + mv * 1.6);
+}
+
+// ================= CAPÍTULO 3: Espelho de Névoa, Maré-Fiada e a Capitã Varelle =================
+function espelhoAI(e, dt, d, pd) {
+  const D = e.d, dm = e.dmgMul || 1; e.at = null; let mv = 0, dir = e.yaw;
+  if (!e.blinked && e.hp < e.maxhp * .5 && e.st !== 'stun') { e.blinked = true; puff(e.pos, [.8, .86, .9], 14, 1.1, .4); // some na névoa e reaparece de lado
+    for (let k = 0; k < 8; k++) { const a = rnd(0, 6.28), nx = P.pos[0] + Math.sin(a) * rnd(5, 8), nz = P.pos[2] + Math.cos(a) * rnd(5, 8); if (walkable(nx, nz)) { e.pos[0] = nx; e.pos[2] = nz; break; } }
+    puff(e.pos, [.8, .86, .9], 14, 1.1, .4); e.st = 'chase'; e.cd = .4; AU.whoosh(.4); }
+  if (e.st === 'hurt') { if (e.t > .3) e.st = 'chase'; }
+  else if (e.st === 'stun' || pd) { }
+  else if (e.st === 'chase') { faceP(e, dt, 6);
+    if (d > 8) mv = D.spd; else if (d < 3.2) mv = -D.spd * .6; else { dir = e.yaw + Math.PI / 2 * (e.id % 2 ? 1 : -1); mv = D.spd * .45; }
+    if (e.cd <= 0 && d < 10) { e.st = 'mark'; e.t = 0; e.mk = [P.pos[0], 0, P.pos[2]]; e.mkYaw = P.yaw; AU.thread(); } }
+  else if (e.st === 'mark') { faceP(e, dt, 6); const T = 1.15 * (e.cdMul || 1) ** .5, k = Math.min(1, e.t / T); e.at = k;
+    // o "clone" de névoa na sua última posição
+    const m = e.mk, gy = groundY(m[0], m[2]); R.disc(m[0], m[2], 1.9 * k, [.5, .8, 1], .25); R.ring(m[0], m[2], 1.9, .14, [.6, .85, 1], .8);
+    const sd = [Math.cos(e.mkYaw) * .22, 0, -Math.sin(e.mkYaw) * .22], base = [m[0], gy, m[2]];
+    for (const s of [-1, 1]) { R.beam(V.add(base, V.sc(sd, s * .6)), V.add(base, [sd[0] * s, .95, sd[2] * s]), .07, [.75, .9, 1], .7); R.beam(V.add(base, [sd[0] * s, .95, sd[2] * s]), V.add(base, [sd[0] * s * 1.6, 1.45, sd[2] * s * 1.6]), .06, [.75, .9, 1], .6); }
+    R.beam(V.add(base, [0, .9, 0]), V.add(base, [0, 1.5, 0]), .16, [.75, .9, 1], .6); R.pt(V.add(base, [0, 1.72, 0]), .2, [.85, .95, 1], .9); R.light(V.add(base, [0, 1.2, 0]), [.6, .9, 1.4], 4);
+    if (Math.random() < .5) part(V.add(base, [rnd(-.4, .4), rnd(0, 1.7), rnd(-.4, .4)]), [0, .6, 0], .5, .1, [.7, .9, 1], { al: .6 });
+    if (e.t > T) { e.st = 'strike'; e.t = 0; AU.whoosh(1); S.shake = .35;
+      for (let q = 0; q < 16; q++) { const a = q / 16 * 6.28; R.beam(V.add(base, [Math.sin(a) * .4, 1, Math.cos(a) * .4]), V.add(base, [Math.sin(a) * 1.9, .9 + Math.sin(a * 2) * .3, Math.cos(a) * 1.9]), .05, [.7, .9, 1], .45); part(V.add(base, [0, 1, 0]), [Math.sin(a) * 4, rnd(0, 2), Math.cos(a) * 4], .4, .08, [.7, .9, 1]); }
+      if (Math.hypot(P.pos[0] - m[0], P.pos[2] - m[2]) < 1.9) hurtPlayer(D.dmg * dm, e); } }
+  else if (e.st === 'strike') { e.at = .5 + Math.min(.5, e.t); if (e.t > .6) { e.st = 'chase'; e.cd = rnd(2.2, 3.2) * (e.cdMul || 1); } }
+  if (mv) { const s = mv * dt; moveEnt(e.pos, Math.sin(dir) * s, Math.cos(dir) * s, e.rad); }
+  e.sp += ((mv ? Math.abs(mv) / 4.4 : 0) - e.sp) * (1 - Math.exp(-8 * dt)); e.ph += dt * (2 + Math.abs(mv) * 1.6);
+  if (Math.random() < .3) part(V.add(e.pos, [rnd(-.4, .4), rnd(.2, 1.8), rnd(-.4, .4)]), [0, .4, 0], .6, .12, [.78, .86, .92], { add: 0, al: .35, grow: .6 });
+}
+function mareAI(e, dt, d, pd) {
+  const D = e.d; e.at = null; let mv = 0, dir = e.yaw;
+  if (e.st === 'hurt') { if (e.t > .3) e.st = 'chase'; }
+  else if (e.st === 'stun' || pd) { }
+  else if (e.st === 'chase') { faceP(e, dt, 6); if (d > 13) mv = D.spd; else if (d < 8) mv = -D.spd * .8; else { dir = e.yaw + Math.PI / 2 * (e.id % 2 ? 1 : -1); mv = D.spd * .35; }
+    if (e.cd <= 0 && d < 17) { e.st = 'wind'; e.t = 0; } }
+  else if (e.st === 'wind') { faceP(e, dt, 6); for (const h of ['handL', 'handR']) part(e.rig.wp(h), [rnd(-.3, .3), .6, rnd(-.3, .3)], .3, .1, [.4, .85, 1]);
+    if (e.t > .8) { e.st = 'atk'; e.t = 0; const o = V.lerp(e.rig.wp('handL'), e.rig.wp('handR'), .5), dr = V.norm(V.sub(V.add(P.pos, [0, 1.1, 0]), o));
+      PROJ.push({ p: o, v: V.sc(dr, 8.5), dmg: D.dmg * (e.dmgMul || 1), life: 3, src: e, tr: [], kind: 'mare' }); AU.thread(); } }
+  else if (e.st === 'atk') { if (e.t > .5) { e.st = 'chase'; e.cd = rnd(2.4, 3.4) * (e.cdMul || 1); } }
+  if (mv) { const s = mv * dt; moveEnt(e.pos, Math.sin(dir) * s, Math.cos(dir) * s, e.rad); }
+  e.sp += ((mv ? Math.abs(mv) / 4.4 : 0) - e.sp) * (1 - Math.exp(-8 * dt)); e.ph += dt * (2 + Math.abs(mv) * 1.6);
+}
+// fio de água: deixa lento e empurra para longe (para a beira do cais)
+function mareHit(q) { P.slow = 2.2; const src = q.src ? q.src.pos : V.sub(P.pos, q.v), d = V.norm([P.pos[0] - src[0], 0, P.pos[2] - src[2]]);
+  for (let k = 0; k < 8; k++) moveEnt(P.pos, d[0] * .4, d[2] * .4, .35); icon('Lento!', ''); puff(P.pos, [.5, .8, .95], 10, .7, .35); }
+function varelleFury(e) {
+  e.stun = 0; e.fury = true; e.st = 'roar'; e.t = 0; e.inv = true; AU.stinger(); S.shake = 1.4; CAM.zoom = 1; banner('FÚRIA', 'A névoa vira veneno', 'fury'); $('bossbar').classList.add('fury');
+  const c = W.confine && W.confine.c ? W.confine.c : [e.pos[0], e.pos[2]];
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + .4; FOGS.push({ p: [c[0] + Math.sin(a) * 8, 0, c[1] + Math.cos(a) * 8], r: 2.8, t: 99, perm: true, tox: true, drift: [Math.cos(a) * .7, -Math.sin(a) * .7] }); }
+  e.nextClone = 2.5;
+}
+function varelleAI(e, dt, d, pd) {
+  const D = e.d, fm = e.fury ? 1.3 : 1, dm = e.fury ? 1.2 : 1; e.at = null; let mv = 0;
+  const lunge = (sp) => { const s = sp * dt; moveEnt(e.pos, Math.sin(e.yaw) * s, Math.cos(e.yaw) * s, e.rad); };
+  if (Math.random() < .5) part(V.add(e.pos, [rnd(-.8, .8), rnd(0, 1), rnd(-.8, .8)]), [0, .5, 0], 1, .3, e.fury ? [.45, .7, .4] : [.75, .82, .88], { add: 0, al: .28, grow: .8 });
+  if (e.fury && e.st !== 'roar') { e.nextClone -= dt; if (e.nextClone <= 0) { e.nextClone = 14 / fm; const vivos = ENEMIES.filter(x => x.type === 'eco' && !x.dead).length;
+    if (vivos < 3) { const c = W.confine && W.confine.c ? W.confine.c : [e.pos[0], e.pos[2]]; for (let k = 0; k < 2; k++) { const a = rnd(0, 6.28), x = c[0] + Math.sin(a) * rnd(4, 10), z = c[1] + Math.cos(a) * rnd(4, 10); const cl = spawn('eco', x, z, { aggro: 60 }); puff(cl.pos, [.75, .85, .92], 16, 1.2, .4); }
+      banner('Clones de névoa', 'Só a verdadeira Varelle tem a barra de vida'); AU.roar(); } } }
+  if (e.st === 'stun') { }
+  else if (e.st === 'roar') { e.at = Math.min(1, e.t / 1.6); if (Math.random() < .8) part(V.add(e.pos, [rnd(-1, 1), rnd(.5, 2.5), rnd(-1, 1)]), [rnd(-3, 3), rnd(1, 4), rnd(-3, 3)], .8, .14, [.5, .8, .5]); if (e.t > 1.6) { e.st = 'chase'; e.inv = false; e.cd = .6; } }
+  else if (pd) { }
+  else if (e.st === 'chase') { faceP(e, dt, 6 * fm); if (d > 2.8) mv = D.spd * fm;
+    if (e.cd <= 0) { const r = Math.random();
+      if (e.fury && r < .28) { e.st = 'cruzW'; e.t = 0; e.cc = [P.pos[0], P.pos[2]]; e.ca = P.yaw + rnd(-.3, .3); AU.roar(); }
+      else if (r < .45) { e.st = 'fogW'; e.t = 0; }
+      else if (d > 5 && r < .72) { e.st = 'dashW'; e.t = 0; }
+      else if (d < 3.8) { e.st = 'comboW'; e.t = 0; e.n = 3; } } }
+  else if (e.st === 'comboW') { faceP(e, dt, 10); e.at = e.t / .4; if (Math.random() < .5) part(bladeTip(e.rig), [0, .4, 0], .2, .14, [.6, .85, 1]); if (e.t > .42 / fm) { e.st = 'combo'; e.t = 0; e.hit = false; AU.whoosh(1); } }
+  else if (e.st === 'combo') { e.at = Math.min(1, e.t / .5); if (e.t < .15) lunge(11); if (!e.hit && e.t > .14) { e.hit = true; enemyHitCheck(e, 3.2, 2, D.dmg * dm); }
+    if (e.t > .5) { e.n--; if (e.n > 0) { e.st = 'comboW'; e.t = .18; } else { e.st = 'chase'; e.cd = rnd(.8, 1.4) / fm; } } }
+  else if (e.st === 'fogW') { faceP(e, dt, 6); e.at = e.t / .8; for (const h of ['handL', 'handR']) part(e.rig.wp(h), [rnd(-.5, .5), .8, rnd(-.5, .5)], .5, .16, [.82, .88, .92], { add: 0, al: .5 });
+    if (e.t > .8 / fm) { e.st = 'fog'; e.t = 0; AU.whoosh(.5); FOGS.push({ p: [P.pos[0], 0, P.pos[2]], r: 3.4, t: e.fury ? 7 : 5, blind: true }); puff(P.pos, [.85, .9, .94], 24, 1.6, .45); } }
+  else if (e.st === 'fog') { if (e.t > .6) { e.st = 'chase'; e.cd = rnd(.6, 1.1) / fm; } }
+  else if (e.st === 'dashW') { faceP(e, dt, 8); e.at = e.t; R.flat(e.pos[0] + Math.sin(e.yaw) * 5, e.pos[2] + Math.cos(e.yaw) * 5, e.yaw, 10, 2, [1, .15, .1], .35 + .25 * Math.sin(e.t * 30)); if (e.t > .65 / fm) { e.st = 'dash'; e.t = 0; e.hit = false; AU.whoosh(.8); } }
+  else if (e.st === 'dash') { e.at = Math.min(1, e.t / .4); if (e.t < .38) lunge(25); if (!e.hit && V.d2(e.pos, P.pos) < 2.1) { e.hit = true; hurtPlayer(D.dmg * 1.25 * dm, e); } if (e.t > .7) { e.st = 'chase'; e.cd = rnd(.9, 1.5) / fm; } }
+  else if (e.st === 'cruzW') { faceP(e, dt, 6); const T = 1.15 / Math.sqrt(fm), k = Math.min(1, e.t / T); e.at = k;
+    for (const a of [e.ca, e.ca + Math.PI / 2]) R.flat(e.cc[0], e.cc[1], a, 26, 2.6, [1, .1, .05], .25 + .35 * k + .15 * Math.sin(e.t * 28));
+    if (e.t > T) { e.st = 'cruz'; e.t = 0; S.shake = 1.2; AU.hit(true); AU.clang();
+      for (const a of [e.ca, e.ca + Math.PI / 2]) for (let q = -12; q <= 12; q += 1.5) { const x = e.cc[0] + Math.sin(a) * q, z = e.cc[1] + Math.cos(a) * q; part([x, .3, z], [0, rnd(2, 5), 0], .6, .14, [.6, .9, 1]); }
+      const dx = P.pos[0] - e.cc[0], dz = P.pos[2] - e.cc[1]; for (const a of [e.ca, e.ca + Math.PI / 2]) { const along = dx * Math.sin(a) + dz * Math.cos(a), perp = dx * Math.cos(a) - dz * Math.sin(a); if (Math.abs(perp) < 1.3 && Math.abs(along) < 13) { hurtPlayer(38 * dm, e); break; } } } }
+  else if (e.st === 'cruz') { e.at = .6 + Math.min(.4, e.t); if (e.t > .8) { e.st = 'chase'; e.cd = 1.1 / fm; } }
   if (mv) { const s = mv * dt; moveEnt(e.pos, Math.sin(e.yaw) * s, Math.cos(e.yaw) * s, e.rad); }
   e.sp += ((mv ? mv / 4.4 : 0) - e.sp) * (1 - Math.exp(-8 * dt)); e.ph += dt * (2 + mv * 1.6);
 }

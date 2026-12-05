@@ -139,7 +139,7 @@ const TERR = { ok: 0, t: {} };
     if (!src) return; const im = new Image(); im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
       if (anis) gl.texParameterf(gl.TEXTURE_2D, anis.TEXTURE_MAX_ANISOTROPY_EXT, 8); TERR.ok++; }; im.src = src; };
-  const T = typeof TEXS !== 'undefined' ? TEXS : {}; um('grama', T.grama); um('terra', T.terra); um('rocha', T.rocha); }
+  const T = typeof TEXS !== 'undefined' ? TEXS : {}; um('grama', T.grama); um('terra', T.terra); um('rocha', T.rocha); um('madeira', T.madeira); }
 
 // ---------- shaders ----------
 function prog(vs, fs) {
@@ -158,7 +158,7 @@ void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=normalize(uN*aN);vL=uL*w;vC=aC;gl_
 `#version 300 es
 precision highp float;precision highp sampler2DShadow;
 in vec3 vW,vN;in vec4 vL,vC;out vec4 o;
-uniform vec3 uCol,uEm,uSun,uSunC,uCam,uFog,uSkyA,uSkyB;uniform float uSpec,uFogD,uGrain,uRim,uFlash,uTerr;uniform sampler2DShadow uSh;uniform sampler2D uTG,uTD,uTR;
+uniform vec3 uCol,uEm,uSun,uSunC,uCam,uFog,uSkyA,uSkyB;uniform float uSpec,uFogD,uGrain,uRim,uFlash,uTerr;uniform sampler2DShadow uSh;uniform sampler2D uTG,uTD,uTR,uTW;
 uniform vec3 uLP[${NL}];uniform vec3 uLC[${NL}];uniform float uLR[${NL}];
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -175,6 +175,9 @@ vec3 det=mix(mix(tg/max(mg,vec3(.002)),td/max(md,vec3(.002)),dt),tr/max(mr,vec3(
 alb*=mix(vec3(1.),clamp(det,0.,3.),.85);alb=mix(alb,tr*.75,rk*.55);
 float fr=1.-exp(-length(uCam-vW)*.012);alb=mix(alb,uCol*vC.rgb,fr*.6);}
 else{float g=vn(vW.xz*1.7)*.6+vn(vW.xz*6.)*.4;alb*=mix(1.,.72+.56*g,uGrain);}}
+else if(uGrain<-1.5){vec3 Nn=normalize(vN);vec3 wb=pow(abs(Nn),vec3(4.));wb/=wb.x+wb.y+wb.z;
+vec3 tw=pow(texture(uTW,vec2(vW.z*.45,vW.y*.12)).rgb*wb.x+texture(uTW,vW.xz*vec2(.45,.12)).rgb*wb.y+texture(uTW,vec2(vW.x*.45,vW.y*.12)).rgb*wb.z,vec3(2.2)),mw=pow(textureLod(uTW,vec2(.5),12.).rgb,vec3(2.2));
+alb=mix(alb*clamp(tw/max(mw,vec3(.002)),0.,3.),tw*1.25,.3);}
 else if(uGrain<0.){vec3 Nn=normalize(vN);vec3 wb=pow(abs(Nn),vec3(4.));wb/=wb.x+wb.y+wb.z;
 vec3 tr=pow(texture(uTR,vW.zy*.32).rgb*wb.x+texture(uTR,vW.xz*.32).rgb*wb.y+texture(uTR,vW.xy*.32).rgb*wb.z,vec3(2.2)),mr=pow(textureLod(uTR,vec2(.5),12.).rgb,vec3(2.2));
 vec3 dr=clamp(tr/max(mr,vec3(.002)),0.,3.);alb=mix(alb*dr,tr*1.1,.35);
@@ -285,7 +288,7 @@ const R = {
       gl.uniform3fv(u.uFog, E.fog); gl.uniform1f(u.uFogD, E.fogD); gl.uniform3fv(u.uSkyA, E.skyA); gl.uniform3fv(u.uSkyB, E.skyB);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.uSh, 0);
       gl.uniform3fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc); gl.uniform1fv(u.uLR, lr);
-      [['uTG', 'grama', 3], ['uTD', 'terra', 4], ['uTR', 'rocha', 5]].forEach(([n, k, s]) => { if (!u[n]) return; gl.activeTexture(gl.TEXTURE0 + s); gl.bindTexture(gl.TEXTURE_2D, TERR.t[k]); gl.uniform1i(u[n], s); }); gl.activeTexture(gl.TEXTURE0);
+      [['uTG', 'grama', 3], ['uTD', 'terra', 4], ['uTR', 'rocha', 5], ['uTW', 'madeira', 6]].forEach(([n, k, s]) => { if (!u[n]) return; gl.activeTexture(gl.TEXTURE0 + s); gl.bindTexture(gl.TEXTURE_2D, TERR.t[k]); gl.uniform1i(u[n], s); }); gl.activeTexture(gl.TEXTURE0);
       if (u.uTerr) gl.uniform1f(u.uTerr, 0); };
     const u = PMain.u; gl.useProgram(PMain.p); common(u);
     for (const it of ST) {

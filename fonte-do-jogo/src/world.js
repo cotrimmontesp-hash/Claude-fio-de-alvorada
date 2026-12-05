@@ -244,9 +244,12 @@ function buildWorld() {
       W.obst = W.obst.filter(o => { if (!o.r) return true; for (const T of TR) { const p = pertoT(T, o.x, o.z); if (p.d < TRILHA_L / 2 + o.r - .2) return false; } return true; }); }
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'Lanterna' && Math.hypot(R[3], R[11] + 12) > 30) W.lights.push({ p: [R[3], R[7] + .3, R[11]], c: V.sc(C(0xffb070), 2.6), r: 11 }); // lanternas das trilhas iluminam o caminho
     for (const [nm, R, , , on] of MAPA.objetos) if ((on || nm.split('.')[0]) === 'CristalG') W.lights.push({ p: [R[3], R[7] + .6, R[11]], c: V.sc(C(0x40ff90), 2.4), r: 9 });
-    const ROCHA = /^(Pedra|Rocha|RochaBoca|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha)$/;
-    const bm = blenderMap(MAPA, b => b === 'Boneco' || b === 'Palha' || ROCHA.test(b)); if (bm.ground) { W.ground = bm.ground[0]; W.grounds = bm.ground.slice(1); } W.blender = mkMesh(bm.mesh);
-    const bmR = blenderMap(MAPA, b => !ROCHA.test(b)); W.blenderR = mkMesh(bmR.mesh); }
+    const ROCHA = /^(Pedra|Rocha|RochaBoca|PedraTrilha|PedraCaverna|PedraRio|Pedregulho|Trilha|Agulha|AgulhaAbismo|PilarArco|TopoArco|Estalactite|Estalagmite|IlhaFlutua|CabecaEstatua|Destroco|Penhasco|ParedeN|ParedeS|Pico|Montanha|Coluna|BaseColuna|Capitel|ColunaPortal|Lintel|Menir|Pedestal|Estatua|Poco|Runa)$/;
+    // madeira com textura de veios (postes, cercas, tábuas, troncos, moinho)
+    const MADEIRA = /^(Tabua|Cerca|Poste|PosteLume|PosteCorda|PosteCostura|Pa|Trave|Roda|Moinho|TroncoTear|Raiz|Banca)$/;
+    const bm = blenderMap(MAPA, b => b === 'Boneco' || b === 'Palha' || ROCHA.test(b) || MADEIRA.test(b)); if (bm.ground) { W.ground = bm.ground[0]; W.grounds = bm.ground.slice(1); } W.blender = mkMesh(bm.mesh);
+    const bmR = blenderMap(MAPA, b => !ROCHA.test(b)); W.blenderR = mkMesh(bmR.mesh);
+    const bmW = blenderMap(MAPA, b => !MADEIRA.test(b)); W.blenderW = mkMesh(bmW.mesh); }
   W.mesh = mkMesh(g); W.vc = g.p.length / 3;
   // bonecos de treino
   W.dummies = [[-6.2, 0, 2.2], [-6.2, 0, -0.2]].map(p => ({ pos: p, hp: 1, shake: 0, hits: 0 }));
@@ -259,6 +262,7 @@ function drawWorld(time) {
   R.draw(W.mesh, M.I(), [1, 1, 1], { spec: .15, grain: .35, rim: .03 });
   if (W.blender) R.draw(W.blender, M.I(), [1, 1, 1], { spec: .12, grain: .35, rim: .03 });
   if (W.blenderR) R.draw(W.blenderR, M.I(), [1, 1, 1], { spec: .08, grain: -1, rim: .03 });
+  if (W.blenderW) R.draw(W.blenderW, M.I(), [1, 1, 1], { spec: .1, grain: -2, rim: .03 });
   if (W.bridgeOk) R.draw(W.dyn.bridgeMid, M.I(), [1, 1, 1], { spec: .1, grain: .3 });
   for (const l of W.lights) R.light(l.p, V.sc(l.c, .9 + Math.sin(time * 9 + l.p[2]) * .08), l.r);
   for (const t of W.torches) { for (let k = 0; k < 2; k++) R.pt([t[0] + rnd(-.08, .08), t[1] + .15 + rnd(0, .25), t[2] + rnd(-.08, .08)], rnd(.15, .3), [1, .55, .2], .7); }
@@ -314,3 +318,101 @@ function drawSerra(time) {
   }
   for (let k = 0; k < 3; k++) R.pt([SX + rnd(-30, 30), HS + rnd(-14, -4), rnd(-130, 10)], rnd(3, 6), [.75, .78, .85], .05, 0);
 }
+
+// ================= CAPÍTULO 3: CAIS DE VARELLE (porto na névoa, bem ao norte) =================
+// tudo fica em z > 300: praça de chegada, passarelas de madeira sobre o mar, armazéns e o farol
+const CAIS = {
+  walk: [[-16, 16, 612, 583], [-3, 3, 584, 538], [-3, 42, 544, 538], [36, 42, 544, 503], [24, 56, 504, 470], [36, 42, 471, 430], [-22, 42, 436, 430], [-22, -16, 436, 399]],
+  arena: { c: [-19, 384], r: 16 }, praca: [-16, 16, 612, 583], armazem: [24, 56, 504, 470], barcos: [39, 0, 528],
+};
+TRILHAS.cais1 = trilhaDensa([[0, 586, 0], [0, 560, 0], [0, 542, 0], [20, 541, 0], [39, 540, 0], [39, 520, 0], [39, 506, 0]]);
+TRILHAS.cais2 = trilhaDensa([[39, 472, 0], [39, 452, 0], [39, 434, 0], [20, 433, 0], [0, 433, 0], [-19, 432, 0], [-19, 415, 0], [-19, 401, 0]]);
+TRILHAS.cais3 = trilhaDensa([[39, 504, 0], [39, 520, 0], [39, 532, 0]]);
+function naCais(x, z) { if (z < 300) return false; for (const r of CAIS.walk) if (inRect(x, z, r)) return true; return Math.hypot(x - CAIS.arena.c[0], z - CAIS.arena.c[1]) <= CAIS.arena.r; }
+{ // o cais entra nas funções de chão e de andar
+  const _gY = groundY; groundY = function (x, z) { if (z > 300) return 0; return _gY(x, z); };
+  const _gH = groundH; groundH = function (x, z) { if (z > 300) return naCais(x, z) ? 0 : -1.6; return _gH(x, z); };
+  const _wk = walkable; walkable = function (x, z) { if (z > 300 && !W.confine && !HOLES.length) return naCais(x, z); return _wk(x, z) || (!W.confine && naCais(x, z)); };
+}
+function buildCais() {
+  const C = lin, wood = new GB(), stone = new GB(), misc = new GB();
+  const bw = (x, y, z, w, h, d, col, ry = 0, rx = 0, rz = 0) => wood.add(G.box, M.trs(x, y, z, ry, rx, rz, w, h, d), col);
+  const bs = (x, y, z, w, h, d, col, ry = 0) => stone.add(G.box, M.trs(x, y, z, ry, 0, 0, w, h, d), col);
+  const bm = (g, x, y, z, w, h, d, col, ry = 0, em = 0, rx = 0, rz = 0) => misc.add(g, M.trs(x, y, z, ry, rx, rz, w, h, d), col, em);
+  const ob = (x0, x1, z0, z1) => W.obst.push({ b: [x0, x1, z0, z1] }), oc = (x, z, r) => W.obst.push({ x, z, r });
+  const tabua = () => V.lerp(C(0x7a5a3a), C(0x5a4028), rnd()), pedra = () => V.lerp(C(0x7c7870), C(0x5e5a54), rnd());
+  // praças de pedra (cais firme) com muro de borda
+  for (const [x0, x1, z0, z1] of [CAIS.praca, CAIS.armazem]) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z0 - z1;
+    bs(cx, -1.2, cz, w + .4, 2.4, d + .4, C(0x6e6a62));
+    for (let x = x0 + 1; x < x1; x += 2) for (let z = z1 + 1; z < z0; z += 2) bm(G.box, x + rnd(-.03, .03), -.02, z, 1.94, .1, 1.94, pedra());
+    for (let x = x0; x <= x1; x += 2.5) for (const z of [z0 + .3, z1 - .3]) { if (Math.abs(x - 0) < 4.5 && z < 590 && z > 570) continue; if (x > 33 && x < 45 && z < 520) continue; bs(x, .25, z, 2.4, .5, .5, V.lerp(C(0x6a665e), C(0x55524c), rnd())); } }
+  for (const [x0, x1, z0, z1] of [[-24, -16, 612, 583], [16, 24, 612, 583], [8, 24, 502, 470], [56, 70, 498, 478]]) bs((x0 + x1) / 2, -1.15, (z0 + z1) / 2, x1 - x0, 2.4, z0 - z1, C(0x66625a)); // base de pedra das casas
+  // passarelas de madeira sobre a água, com estacas e corrimão de corda
+  const passarela = (x0, x1, z0, z1) => { const along = (x1 - x0) > (z0 - z1), L = along ? x1 - x0 : z0 - z1, W_ = along ? z0 - z1 : x1 - x0;
+    for (let s = .25; s < L; s += .5) { const x = along ? x0 + s : (x0 + x1) / 2, z = along ? (z0 + z1) / 2 : z0 - s; bw(x + rnd(-.02, .02), -.08, z + rnd(-.02, .02), along ? .46 : W_ + rnd(0, .2), .16, along ? W_ + rnd(0, .2) : .46, tabua(), rnd(-.015, .015)); }
+    for (let s = 0; s <= L; s += 3) for (const t of [-1, 1]) { const x = along ? x0 + s : (x0 + x1) / 2 + t * W_ / 2, z = along ? (z0 + z1) / 2 + t * W_ / 2 : z0 - s;
+      bw(x, -1.2, z, .32, 3.2, .32, C(0x4a3624)); bw(x, .55, z, .2, 1.1, .2, C(0x553e28)); } };
+  passarela(-3, 3, 583, 538); passarela(3, 42, 544, 538); passarela(36, 42, 538, 504); passarela(36, 42, 470, 430); passarela(-16, 36, 436, 430); passarela(-22, -16, 436, 399);
+  { const c = CAIS.arena.c, r = CAIS.arena.r; // ponta do farol: plataforma redonda de pedra
+    misc.add(G.cyl, M.trs(c[0], -1.2, c[1], 0, 0, 0, r * 2 + .6, 2.4, r * 2 + .6), C(0x5e5a54));
+    for (let k = 0; k < 120; k++) { const a = rnd(0, 6.28), rr = Math.sqrt(rnd()) * (r - .8); bm(G.box, c[0] + Math.sin(a) * rr, -.01, c[1] + Math.cos(a) * rr, rnd(1.2, 2), .08, rnd(1.2, 2), pedra(), rnd(0, 3)); }
+    for (let k = 0; k < 28; k++) { const a = k / 28 * 6.28; if (Math.abs(angDiff(a, 0)) < .3) continue; bs(c[0] + Math.sin(a) * (r + .1), .3, c[1] + Math.cos(a) * (r + .1), 1.9, .6, .6, V.lerp(C(0x6a665e), C(0x55524c), rnd()), a); }
+    // farol
+    const fx = c[0], fz = c[1] - r - 4; misc.add(G.cyl, M.trs(fx, 6, fz, 0, 0, 0, 5, 16, 5), C(0xd8d2c6)); for (let k = 0; k < 4; k++) misc.add(G.cyl, M.trs(fx, 1.5 + k * 3.8, fz, 0, 0, 0, 5.15, .9, 5.15), C(0x8a3a32));
+    stone.add(G.cyl, M.trs(fx, -1.4, fz, 0, 0, 0, 8, 3, 8), C(0x605c56)); bm(G.cyl, fx, 14.6, fz, 3.4, 2.2, 3.4, C(0xffe0a0), 0, 2.5); bm(G.cone, fx, 16.6, fz, 4.4, 2, 4.4, C(0x3a3634));
+    CAIS.farol = [fx, 14.6, fz]; W.lights.push({ p: [fx, 15, fz], c: V.sc(C(0xffc080), 4), r: 40 }); }
+  // água (escura, com um pouco de brilho)
+  CAIS.agua = mkMesh((() => { const g = new GB(); g.add(G.box, M.trs(20, -1.75, 490, 0, 0, 0, 500, .3, 360), C(0x1c3438)); return g; })());
+  // armazéns grandes nos armazéns e casas na praça (peças prontas do pacote)
+  const props = (typeof MAPS !== 'undefined' && MAPS.orlavento && MAPS.orlavento.props) || null;
+  const pr = (n, x, y, z, ry = 0, s = 1) => { if (props) props.push([n, x, y, z, ry, s]); };
+  const casa = (cx, cz, porta, tijolo, s = 1) => { // casa 4x6, porta para +x (porta=1) ou -x (porta=-1)
+    const Wl = tijolo ? 'Wall_UnevenBrick_' : 'Wall_Plaster_', X = (dx) => cx + dx * s, Z = (dz) => cz + dz * s;
+    for (const [dz, k] of [[-2, 0], [0, 1], [2, 2]]) for (const side of [-1, 1]) { const front = side === porta, nm = front ? (k === 1 ? Wl + 'Door_Round' : Wl + 'Window_Wide_Round') : (k === 1 ? Wl + 'Window_Wide_Round' : Wl + 'Straight');
+      pr(nm, X(side * 2), 0, Z(dz), side * 1.571, s); if (/Window/.test(nm)) { pr('Window_Wide_Round1', X(side * 2), 0, Z(dz), side * 1.571, s); pr('WindowShutters_Wide_Round_Open', X(side * 2), 0, Z(dz), side * 1.571, s); }
+      if (/Door/.test(nm)) pr('Door_1_Round', X(side * 2.02), 0, Z(dz + .53 * side), side * 1.571, s); }
+    for (const dx of [-1, 1]) { pr(Wl + 'Straight', X(dx), 0, Z(3), 0, s); pr(Wl + 'Straight', X(dx), 0, Z(-3), 3.142, s); }
+    for (const [dx, dz, r] of [[-2, -3, -2.554], [-2, 3, -.588], [2, -3, 2.554], [2, 3, .588]]) pr(tijolo ? 'Corner_Exterior_Brick' : 'Corner_Exterior_Wood', X(dx), 0, Z(dz), r, s);
+    pr('Roof_RoundTiles_4x6', X(0), 3.12 * s, Z(0), 0, s); pr('Roof_Front_Brick4', X(0), 3.12 * s, Z(3), 0, s); pr('Roof_Front_Brick4', X(0), 3.12 * s, Z(-3), 3.142, s);
+    if (hash(cx, cz) > .4) pr('Prop_Chimney', X(.9), 3.6 * s, Z(-1.2), 0, s);
+    ob(cx - 2.1 * s, cx + 2.1 * s, cz + 3.1 * s, cz - 3.1 * s); W.lights.push({ p: [cx + porta * (2.4 * s), 2.2, cz], c: V.sc(C(0xff9a50), 2), r: 7 }); };
+  for (const z of [606, 596, 588]) { casa(-20, z, 1, z === 596); casa(20, z, -1, z !== 596); }
+  // armazéns (casas maiores)
+  casa(16.5, 494, 1, true, 1.45); casa(16.5, 479, 1, false, 1.45); casa(63.5, 488, -1, true, 1.45);
+  // caixas, barris, bancas e redes
+  const caixa = (x, z) => { const n = hash(x, z) > .5 ? 'Crate_Wooden' : 'Prop_Crate'; pr(n, x, 0, z, rnd(0, 6), 1); oc(x, z, .6); };
+  const barril = (x, z) => { pr(hash(x, z) > .7 ? 'Barrel_Apples' : 'Barrel', x, 0, z, rnd(0, 6), 1.1); oc(x, z, .45); };
+  for (const [x, z] of [[-13, 608], [-13.8, 606.8], [13.5, 590], [12.6, 591.2], [-13.4, 586], [27, 501], [28.2, 501.4], [27.4, 499.8], [53, 501.5], [53.4, 473], [52.2, 473.4], [26.5, 472.5], [-13.5, 600], [13.5, 604]]) caixa(x, z);
+  for (const [x, z] of [[-12, 604], [13, 600], [-12.6, 592], [29, 500.8], [51.5, 501.5], [54, 476], [26, 476], [-0.6, 566], [40.6, 520], [-20.6, 420], [40.6, 452]]) barril(x, z);
+  for (const [x, z, r] of [[-8, 600, 1.571], [8, 594, -1.571]]) { pr('Stall_Empty', x, 0, z, r, 1); oc(x, z, 1.1); }
+  pr('Stall_Cart_Empty', -6, 0, 588, .4, 1); oc(-6, 588, 1.1); pr('Table_Large', 46, 0, 496, .2, 1); oc(46, 496, 1.2); pr('Prop_Wagon', 32, 0, 480, 1.2, 1); oc(32, 480, 1.5);
+  for (const [x, z, r] of [[-15.5, 598, 1.571], [15.5, 602, -1.571], [24.5, 486, 1.571], [55.5, 484, -1.571]]) pr('Banner_' + (hash(x, z) > .5 ? 1 : 2), x, 2.6, z, r, 1);
+  // postes de lanterna ao longo das passarelas
+  const poste = (x, z) => { bw(x, 1.3, z, .18, 2.6, .18, C(0x3e2c1c)); bw(x, 2.6, z, .7, .1, .1, C(0x3e2c1c)); bm(G.box, x + .3, 2.3, z, .26, .34, .26, C(0xffd090), 0, 3.2); W.lights.push({ p: [x + .3, 2.3, z], c: V.sc(C(0xffb060), 2.4), r: 9 }); oc(x, z, .2); };
+  for (let z = 580; z > 540; z -= 10) poste(z % 20 ? -2.7 : 2.7, z); for (let x = 8; x < 36; x += 10) poste(x, 538.3); for (let z = 532; z > 506; z -= 12) poste(41.7, z);
+  for (let z = 466; z > 434; z -= 12) poste(36.3, z); for (let x = 30; x > -14; x -= 12) poste(x, 435.7); for (let z = 426; z > 402; z -= 12) poste(-16.3, z);
+  for (const [x, z] of [[-15, 611], [15, 611], [-15, 584], [15, 584], [25, 503], [55, 503], [25, 471], [55, 471]]) { bm(G.cyl, x, 1.6, z, .22, 3.2, .22, C(0x2a2a2e)); bm(G.box, x, 3.3, z, .42, .5, .42, C(0xffd090), 0, 3); W.lights.push({ p: [x, 3.2, z], c: V.sc(C(0xffb070), 2.6), r: 11 }); oc(x, z, .25); }
+  // barcos ancorados
+  const barco = (x, z, ry, s = 1) => { const f = [Math.sin(ry), Math.cos(ry)], P = (a, b, y) => [x + f[0] * a + f[1] * b, y, z + f[1] * a - f[0] * b];
+    bw(x, -1.05, z, 3.2 * s, 1.2 * s, 9 * s, C(0x5a3e28), ry); bw(x, -.35, z, 3.3 * s, .2 * s, 9.1 * s, C(0x3e2a1a), ry);
+    wood.add(G.cone, M.trs(...P(4.5 * s, 0, -1.05), ry, Math.PI / 2, 0, 3.2 * s, 2.4 * s, 1.2 * s), C(0x5a3e28));
+    bw(...P(.5 * s, 0, 3.4 * s), .22 * s, 7.6 * s, .22 * s, C(0x4a3420), ry); misc.add(G.box, M.trs(...P(.7 * s, 0, 3.8 * s), ry, 0, 0, .05, 4.6 * s, 3.6 * s), C(0xb8b0a0)); };
+  barco(47, 526, 0); barco(47, 512, .08, .9); barco(-8, 570, .1, .85); barco(62, 474, -.2, 1.1); barco(-8, 418, .3, 1);
+  // ancoradouro: argolas e cordas
+  W.caisWood = mkMesh(wood); W.caisStone = mkMesh(stone); W.caisMisc = mkMesh(misc);
+}
+function drawCais(time) {
+  if (!W.caisWood) return; if (R.cam[2] < 250) return;
+  R.draw(CAIS.agua, M.T(0, Math.sin(time * .6) * .05, 0), [1, 1, 1], { spec: .55, grain: .15, rim: .25 });
+  R.draw(W.caisStone, M.I(), [1, 1, 1], { spec: .1, grain: -1, rim: .03 });
+  R.draw(W.caisWood, M.I(), [1, 1, 1], { spec: .12, grain: -2, rim: .03 });
+  R.draw(W.caisMisc, M.I(), [1, 1, 1], { spec: .2, grain: .2, rim: .05 });
+  // farol girando
+  if (CAIS.farol) { const f = CAIS.farol, a = time * .7; for (let k = 0; k < 2; k++) { const aa = a + k * Math.PI; R.beam(f, [f[0] + Math.sin(aa) * 60, f[1] - 3, f[2] + Math.cos(aa) * 60], 2.5, [1, .9, .6], .08); R.beam(f, [f[0] + Math.sin(aa) * 30, f[1] - 1, f[2] + Math.cos(aa) * 30], 1.2, [1, .92, .7], .12); } R.pt(f, 2.4, [1, .9, .6], .5); }
+  // névoa rasgada passando
+  const c = R.cam; for (let k = 0; k < 6; k++) R.pt([c[0] + rnd(-30, 30), rnd(.5, 4), c[2] + rnd(-30, 30)], rnd(3, 7), [.7, .78, .8], .05, 0);
+  for (let k = 0; k < 2; k++) { const a = [c[0] + rnd(-20, 20), rnd(2, 6), c[2] + rnd(-20, 20)]; R.beam(a, V.add(a, [rnd(-2, 2), rnd(-.5, .5), rnd(-2, 2)]), .03, [.55, .85, .9], .5); }
+}
+{ const _bw = buildWorld; buildWorld = function () { _bw(); try { buildCais(); } catch (e) { console.error('cais', e); } };
+  // no cais (bem longe da vila) não desenha o resto do mundo: só aparece a névoa
+  const _dw = drawWorld; drawWorld = function (time) { if (R.cam[2] < 260) _dw(time); else for (const l of W.lights) if (l.p[2] > 300) R.light(l.p, V.sc(l.c, .9 + Math.sin(time * 9 + l.p[2]) * .08), l.r); drawCais(time); }; }
